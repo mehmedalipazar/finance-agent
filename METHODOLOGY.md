@@ -59,8 +59,14 @@ doğrudan `main`'e push eder.
   girişinden kümülatif ortalaması") **açık pozisyon görünümü** olarak tabloda korunur ama
   portföy başarısı onunla sunulmaz. Ölçülen yanlılık (as-of 10-30): eski başlık +%15,06 vs PIT
   +%10,55 = **4,51 puan** iyimserlik. Nakit bacağı PIT'e dahil değildir (yalnızca riskli kol);
-  bu bilinçli bir sadeleştirmedir. Eski serinin tamamen kaldırılması 2026-12-01 incelemesinde
-  değerlendirilir.
+  bu bilinçli bir sadeleştirmedir.
+  **2026-12-01 aylık inceleme kararı:** eski seri **portföy metriği olarak emekliye ayrıldı.**
+  Gerekçe (ölçülmüş): fark 11-02'de 4,51 puan iken 11-27'de 7,93 puana açıldı; 11-16'da başlık,
+  hiçbir fiyat değişmeden yalnızca TUPRS-3 ortalamaya girdiği için 27,35'ten 12,75'e düştü
+  (kompozisyon artefaktı). Eski seri `compute_perf.py` çıktısında **açık pozisyonların isim-bazlı
+  görünümü** olarak kalır (script değiştirilmez; çıktı aynen yapıştırılır), ancak raporların özet,
+  karşılaştırma tablosu ve Tarihsel Öğrenimler bölümlerinde **portföy başarısı yalnızca PIT ALFA
+  ile** sunulur; eski serinin kümülatif satırı portföy alfası diye anılmaz.
 - **Watchlist** isimleri (ör. THYAO) portföye dahil edilmez; karşılaştırma için ayrı satırda izlenir.
 - Rapordaki geçmiş performans bölümü `compute_perf.py` çıktısından AYNEN alınır;
   model elle getiri/alfa hesaplamaz.
@@ -176,6 +182,47 @@ ve kaynağıyla** yazılır. Aynı-çeyrek satırı yoksa bacak **"ölçülemedi
 alım listesine alınmaz (KURAL 2); TTM ya da nominal QoQ kıyası ikame **olamaz**.
 Bu bir veri-boşluğu bacağıdır: §5.3/3 sayacı bu nedenle ilerleyebilir.
 
+### 5.5 Büyüme bacağı İKAMESİ: KAP mali tablosundan YTD reel net kâr büyümesi (2026-12-01, aylık derin inceleme)
+
+**Ölçülen sorun:** 11-09 → 11-30 arasındaki 16 ölçülen seansın her birinde büyüme bacağı veri
+boşluğu nedeniyle isim düşürdü; 11-24, 11-25, 11-26, 11-27, 11-30 ve 12-01'de değeri geçen
+isimlerin **%100'ünde** aynı-çeyrek EPS satırı yoktu (MCP `get_earnings` yalnız TTM; yfinance
+`earnings_history` boş; Yahoo doğrudan yolu 401). §5.3/3 sayacı formel olarak 0/5'te kaldı çünkü
+o günlerde değer bacağı sayıca daha fazla isim eledi — ama bu, büyüme bacağının huninin son
+kapısını **tamamen** kapattığı gerçeğini değiştirmiyor. 11-02 ve 11-30 raporları ikamenin bu
+incelemede yazılmasını gündeme aldı. Bu bölüm o gündemin karşılığıdır ve **§5.3/3'teki "önceden
+yazma" ilkesine uyar: ilk uygulama 2026-12-02 seansıdır; bu raporda (12-01) hiçbir ismi içeri
+almaz.**
+
+**Kural (öncelik sırası):**
+1. **Birincil** kanıt değişmez: §5.4 aynı-çeyrek EPS beat (yfinance `earnings_history`, dönem etiketi eşleşen satır).
+2. Birincil satır **yoksa**, büyüme bacağı şu ikameyle ölçülür:
+   - Kaynak: `get_financial_statements` (borsapy; KAP'a verilen mali tablo = doğrulanmış),
+     `period=quarterly`, `statement_type=income`, **TEKİL sembol çağrısı** (12-01'de ölçüldü:
+     toplu çağrıda AKSA'nın 2026Q3 kolonu düştü, tekil çağrıda geldi → toplu çağrı sonucu bağlayıcı değildir).
+   - Kalem: **"Ana Ortaklık Payları"** (ana ortaklığa ait dönem net kârı). Kolonlar **YTD kümülatiftir**
+     (Q2 = 6 ay, Q3 = 9 ay); çeyrekler **fark alınarak tekilleştirilmez** (TMS 29 nedeniyle kümülatif
+     kolonlar farklı satın alma gücü tabanında; fark almak hata üretir).
+   - Test: **son raporlanan dönemin YTD değeri ÷ geçen yılın aynı YTD değeri**, dönem-sonu ayının
+     **yıllık TÜFE**'siyle reelleştirilir: `reel = (YTD_t / YTD_t-1) ÷ (1 + TÜFE_yıllık) − 1`.
+     **Geçer:** reel > 0. Geçen yıl ≤ 0 iken bu yıl > 0 ise **"zarardan kâra dönüş" = geçer**.
+     Bu yıl ≤ 0 ise **geçmez**.
+   - **Tazelik:** beslemedeki son kolon, şirketin KAP'a verdiği **son** dönem olmalıdır.
+     `get_earnings` son bilanço tarihi daha yeni bir çeyreğe işaret ediyorsa (ör. TOASO: 11-06 Q3
+     bildirimi var, beslemede son kolon 2026Q2) bacak **"ölçülemedi"** sayılır.
+3. İkame ile geçen isim, raporda **"büyüme: İKAME §5.5"** etiketiyle yazılır (çeyrek etiketi,
+   iki YTD değeri, TÜFE ve reel sonuç). Bu sınıftaki girişler **yalnızca starter (%5)** boyutta yapılır
+   ve ikamenin alfası ayrı izlenir (`triggers.csv`, scope=METODOLOJI). İkameyle girilen isimler
+   için 2027 ilk-iş-günü incelemesinde (2027-01-04) ilk değerlendirme yapılır.
+4. Diğer iki bacak (§5.1 değer, KAP katalizörü) ve tüm diğer kapılar (MACD>0, §5.2) **değişmez.**
+
+**Neden bu ikame "isme göre ayarlanmış" değildir (kayıt):** kural 12-01'de, değeri geçen 6 isim
+üzerinde bilgi amaçlı sınandıktan sonra yazıldı ve bu açıkça kaydedilir. Sonuç: en güçlü aday
+THYAO (9A reel −%23,6) ile AKSA ve CWENE **geçmiyor**, TOASO **ölçülemiyor**; yalnız TCKRC ve
+ALARK geçiyor. Yani ikame, huninin en çok "kaçırılan fırsat" diye yazılan ismini **dışarıda** tutuyor;
+gevşetme değil, **ölçülebilir bir sıkı test**tir. TTM ya da nominal QoQ kıyası §5.4'teki gibi
+ikame **olamaz** (bu kural nominal değil reel YoY, aynı-dönem kıyasıdır).
+
 ## 6. Günlük rutinin ledger görevleri (sırayla, rapor yazılmadan ÖNCE)
 
 1. `get_historical_data` ile dünün kesinleşmiş kapanışlarını çek → `data/prices.csv`'ye ekle
@@ -242,6 +289,7 @@ kesinti günlerinde de kullanılmaz.
   `prices.csv`'de bu tarihler yoktur. 25 Haz'dan beri cron yalnızca hafta içi çalışır.
 - 2026-06-16 → 07-01 raporlarındaki performans tabloları intraday çapalıydı; 2026-07-02
   itibarıyla resmi seri bu ledger'dır (Bölüm 4'teki tarihsel not geçerli).
+- 2026-12-01 aylık derin inceleme: eski başlık serisi emekliye ayrıldı (§4), büyüme ikamesi §5.5 yazıldı (ilk uygulama 12-02), 11-02'de ön-kayıtlı MACD kapısı testi ölçüldü (kapı korunur).
 - 2026-10-01 ve 10-02'de rutin hiç çalışmadı (rapor/commit yok — §6.1 kesintisinden farklı sınıf).
   10-01'e planlanan aylık derin inceleme 10-05'te (ayın ilk ölçülen seansı) yapıldı; backfill ve
   bu günlerde ateşlenen ön-kayıtlı tetikler (BIMAS) geriye dönük, kesinleşmiş kapanışla işlendi.
