@@ -512,3 +512,7 @@ date,ticker,weight_pct,delta_pp,trigger
 2026-12-03,TOASO,5,0,"tetik yok -> SABIT %5 (starter, 5.5/3). entry_close 248,00 dogrulandi (provizyonel 255,25). Settled > EMA20 245,34 (+%1,08); stop 229 tampon %7,66; artis tetigi 2027-02-16 bilancosuna bagli."
 2026-12-03,ALARK,5,0,"tetik yok -> SABIT %5 (starter, 5.5/3). entry_close 109,20 dogrulandi. F/K TV 6,609 < 7,933 (0/2 bozulma); stop 98 tampon %10,26."
 2026-12-03,CASH,74,0,"tetik yok -> SABIT %74. 5.3/1: nakit tetiksiz dagitilmaz; huni final 2 isim (ikisi de elde). 5.3/2 49. olcum: BAGLAYICI KISIT = DEGER 9 (7 pahali + 2 bos F/K) vs BUYUME 3 (yargi) vs KATALIZOR 0."
+2026-12-04,GARAN,16,0,"tetik yok -> SABIT %16. 12-03 settled 140,00 (-%2,10 vs XU100 -%1,98; -0,12 puan rolatif) tek seans - tetik degil (KURAL 9). Settled < EMA20 141,72 (-%1,21) -> artis 2/3 -> 1/3; 2 ardisik <EMA20 sayaci 1/2. Deger 0/2 (TV 4,780 vs 4,627, +%3,3). Stop 132 tampon %6,06."
+2026-12-04,TOASO,5,0,"tetik yok -> SABIT %5 (starter, 5.5/3). 12-03 settled 241,70 (-%2,54 vs XU100 -%1,98). Settled < EMA20 244,99 -> bilgi sayaci 1/2 (artis yasagi; stop degismez). Stop 229 tampon %5,55."
+2026-12-04,ALARK,5,0,"tetik yok -> SABIT %5 (starter). 12-03 settled 107,80 (+0,69 puan rolatif). F/K TV 6,548 < 7,596 (0/2); Is Y. capraz kontrol ilk kez ters (+%2,7) - baglayici TV. Stop 98 tampon %10,00."
+2026-12-04,CASH,74,0,"tetik yok -> SABIT %74. 5.3/1: nakit tetiksiz dagitilmaz; huni final 2 isim (ikisi de elde). 5.3/2 50. olcum: BAGLAYICI KISIT = DEGER 7 (5 pahali + 2 bos F/K) vs BUYUME 3 (yargi) vs KATALIZOR 0."
