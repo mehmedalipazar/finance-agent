@@ -1366,36 +1366,70 @@ date_set,scope,condition,action,status,notes
 2026-12-07,ALTYAPI,RSI/MACD ayrismasi (TV gun-ici vs settled-Wilder),5 limiti: muhafazakar okuma; iki deger raporlanir,expired,"12-07: GARAN RSI settled 47,66 / TV 45,75; TOASO 52,17 / 52,39; ALARK 59,24 / 57,15 | 12-08: halefe devredildi"
 2026-12-07,ALTYAPI,borsamcp-new durum izleme,MCP calisiyorsa birincil; degilse HTTP yedek yolu,expired,"12-07: MCP TAM (get_historical_data, scan_stocks, get_earnings, get_financial_statements, get_financial_ratios, get_analyst_data); get_macro_data TCMB bos satir dondu. Is Y. HisseTekil + TV scanner HTTP calisti | 12-08: halefe devredildi"
 2026-12-07,GARAN,2 ardisik settled > EMA20 (settled),Bilgi: trend sarti yeniden saglanir -> artis tetigi 1/3 -> 2/3; stop degismez,expired,"0/2: 12-04 settled 139,50 < EMA20 141,51 | 12-08: halefe devredildi"
-2026-12-08,GARAN,settled <132,Stop kesimi (TAM) - TRAILING,active,"12-07 settled 137,10 (tampon %3,72; dun %5,38) -> ATESLENMEDI. Gun-ici 12-08 TV 137,60 / Is Y. 137,60 (10:38-10:39) -> %4,1 uzakta"
-2026-12-08,GARAN,"RSI-14 (Wilder, settled) <38",Kademe dusur %16 -> %10,active,"12-07 settled-Wilder 44,00 (TV gun-ici 45,13)"
-2026-12-08,GARAN,2 ardisik settled >=160,Trailing stop yeniden yazilir (yapiya demirli),active,"0/2: 12-07 settled 137,10 (%16,70 uzakta)"
-2026-12-08,GARAN,F/K (TV) < XBANK ex-target medyan 2 ardisik olculen seans,Deger bacagi ONARILDI -> alim listesine geri al,active,"0/2: 12-08 TV 4,698 vs XBANK ex-target 4,402 (+%6,7; n=7); Is Y. 4,7 ayni tarafta"
-2026-12-08,GARAN,deger onarimi 2/2 VE RSI-Wilder settled <68 VE settled > EMA20,Artis %16 -> %20,active,"1/3: RSI 44,00 ✓; settled 137,10 < EMA20 141,09 ✗ (-%2,83); deger 0/2 ✗ -> ARTIS YOK"
-2026-12-08,GARAN,RSI-14 settled-Wilder tekrar >=68,Artis yasagi GERI GELIR (artis tetigi askiya),active,"12-07: 44,00"
-2026-12-08,TOASO,settled <229,Stop kesimi (TAM),active,"12-07 settled 247,40 (tampon %7,44; dun %8,00). Gun-ici 12-08 TV 249,10 / Is Y. 249,20"
-2026-12-08,TOASO,settled <EMA20 (settled) 2 ardisik seans,Bilgi: trend teyidi kirildi -> 5.5 ikame girisinde boyut artisi YASAK; stop degismez,active,"0/2: 12-07 settled 247,40 > EMA20 245,56 (+%0,75) -> ATESLENMEDI"
-2026-12-08,TOASO,starter -> %10 artis: 2026Q4 KAP bilancosu (2027-02-16) ayni-donem 5.5 testinde tekrar gecer VE settled > EMA20,Artis %5 -> %10,active,0/2 (bilanco 2027-02-16 [get_earnings 12-08]); settled > EMA20 bugun ✓ (bilanco bacagi bekleniyor)
-2026-12-08,ALARK,settled <98,Stop kesimi (TAM),active,"12-07 settled 107,90 (tampon %9,18). Gun-ici 12-08 TV 108,00 / Is Y. 107,90 -> %9,3 uzakta"
-2026-12-08,ALARK,F/K (TV) >= XUMAL ex-target medyan 2 ardisik olculen seans,Deger bacagi BOZULDU -> %5 -> 0 (tam cikis),active,"0/2: 12-08 TV 6,572 vs XUMAL ex-target 6,602 (-%0,5; n=13; dun 6,744 -> emsal medyani 2. gun dustu). Is Y. 7,8 vs 6,602 (+%18,1) TERS (3. gun). Baglayici TV (5); TAMPON COK INCE"
-2026-12-08,ALARK,"KAP: konsolidasyon degisikligi / tek seferlik kazanc teyidi (9A ciro 39,07 mlr vs 6A 5,58 mlr)",Bilgi: 5.5 testi tek seferlik kalemle geciyorsa tez yeniden yazilir,active,"Acik soru; yeni KAP bilgisi yok (araç seti bilanco-disi bildirimi okuyamiyor, 5 kor nokta)"
-2026-12-08,TUPRS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter) - TUPRS-4,active,"12-08: Sart 2 ✗ (12-07 settled 332,50 < EMA20 337,51; -%1,48). Sart 3 ✗. MACD TV -5,63 -> huni disi"
-2026-12-08,BIMAS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"0/3: settled 365,75 < EMA20 372,93 ✗ (-%1,93); MACD TV -4,30 huni disi"
-2026-12-08,ISCTR,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,active,12-08: MACD<0 -> huni disi (TV MACD>0 listesinde yok)
-2026-12-08,VAKBN,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,active,12-08: MACD<0 -> huni disi
-2026-12-08,FROTO,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,12-08: MACD<0 -> huni disi
-2026-12-08,CCOLA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"12-08: MACD TV +1,23 hunide; F/K TV 10,656 > XUSIN ex-target 9,993 ✗ (+%6,6)"
-2026-12-08,ENJSA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,12-08: MACD<0 -> huni disi
-2026-12-08,TCELL,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,12-08: MACD<0 -> huni disi
-2026-12-08,KRDMD,Q3 ayni-ceyrek kar kaniti + F/K < XUSIN ex-target + settled >ema20,Starter %5,active,12-08: MACD<0 -> huni disi
-2026-12-08,THYAO,Watchlist -> cekirdek: SECIM KRITERI 3 bacak + settled >ema20,Starter %5,active,"Deger ✓ (3,859 < 11,998); trend ✗ (12-07 settled 310,50 < EMA20 312,10; -%0,51); buyume 5.5 GECMEZ (9A reel -%23,6) -> 2026Q4 KAP (2027-03-03) ile yeniden"
-2026-12-08,TSKB,SECIM KRITERI 3 bacak,Starter %5,active,12-08: MACD<0 -> huni disi
-2026-12-08,TCKRC,SECIM KRITERI 3 bacak,Starter %5,active,"12-08: MACD TV -0,71 -> HUNIDEN CIKTI (dun +0,04); deger ✓ (7,827 < 10,656); buyume 5.5 ✓; katalizor olculemedi. 12-07 settled 114,80 < EMA20 118,88"
-2026-12-08,AKSA,SECIM KRITERI 3 bacak,Starter %5,active,"12-08: MACD TV -0,085 -> huni disi; 5.5 GECMEZ (reel -%41,7)"
-2026-12-08,CWENE,SECIM KRITERI 3 bacak,Starter %5,active,"F/K 6,527 < XUHIZ ex-target 11,998 ✓; 5.5 GECMEZ (reel -%47,4)"
-2026-12-08,NAKIT,METHODOLOGY 5.3/2 - nakit >%40 iken her OLCULEN seansta BAGLAYICI KISIT sayiyla,Baglayici kisit kaydi,active,12-08 (52. olcum): nakit %74; DEGER 7 (5 pahali + 2 bos) vs BUYUME 2 (THYAO/CWENE - yargi) vs KATALIZOR 0. 5.3/3 veri-boslugu sayaci 1/5 -> 0/5 SIFIRLANDI (TCKRC huni disi)
-2026-12-08,METODOLOJI,5.5 ikamesiyle giren isimler (starter) - ikamenin kendi alfasi,2027-01-04 aylik incelemede ilk degerlendirme; ikame tutulur / sikilastirilir / kaldirilir,active,"12-08: as-of 12-07 TOASO +3,50 / ALARK +2,55 (n=3 seans, gurultu)"
-2026-12-08,METODOLOJI,MACD>0 momentum kapisi (11-02 8.1-C on-kayitli test),Kapi korunur; 2027-01-04te yeniden olcum,active,"12-08: huni 11 isim (TV=MCP birebir); giren yok; cikan GARAN (TV -0,09), MPARK, TCKRC"
-2026-12-08,METODOLOJI,Emsal F/K kaynagi TradingView; Is Yatirim tekil F/K capraz kontrol,Iki kaynak yan yana; isaret farki raporlanir,active,"n=38 (12-08: GARAN 4,698/4,7 ayni; TOASO 9,797/7,1 ayni; ALARK 6,572/7,8 TERS - 3. gun)"
-2026-12-08,ALTYAPI,RSI/MACD ayrismasi (TV gun-ici vs settled-Wilder),5 limiti: muhafazakar okuma; iki deger raporlanir,active,"12-08: GARAN RSI settled 44,00 / TV 45,13; TOASO 51,26 / 52,39; ALARK 56,16 / 56,49. MACD GARAN settled +0,17 / TV -0,09 (ISARET AYRISTI)"
-2026-12-08,ALTYAPI,borsamcp-new durum izleme,MCP calisiyorsa birincil; degilse HTTP yedek yolu,active,"12-08: MCP TAM (get_historical_data, scan_stocks, get_earnings, get_financial_ratios, get_analyst_data, get_macro_data TCMB DONDU - Kasim %30,08). Is Y. HisseTekil + TV scanner HTTP calisti"
-2026-12-08,GARAN,2 ardisik settled > EMA20 (settled),Bilgi: trend sarti yeniden saglanir -> artis tetigi 1/3 -> 2/3; stop degismez,active,"0/2: 12-07 settled 137,10 < EMA20 141,09"
+2026-12-08,GARAN,settled <132,Stop kesimi (TAM) - TRAILING,expired,"12-07 settled 137,10 (tampon %3,72; dun %5,38) -> ATESLENMEDI. Gun-ici 12-08 TV 137,60 / Is Y. 137,60 (10:38-10:39) -> %4,1 uzakta | 12-09: halefe devredildi"
+2026-12-08,GARAN,"RSI-14 (Wilder, settled) <38",Kademe dusur %16 -> %10,expired,"12-07 settled-Wilder 44,00 (TV gun-ici 45,13) | 12-09: halefe devredildi"
+2026-12-08,GARAN,2 ardisik settled >=160,Trailing stop yeniden yazilir (yapiya demirli),expired,"0/2: 12-07 settled 137,10 (%16,70 uzakta) | 12-09: halefe devredildi"
+2026-12-08,GARAN,F/K (TV) < XBANK ex-target medyan 2 ardisik olculen seans,Deger bacagi ONARILDI -> alim listesine geri al,expired,"0/2: 12-08 TV 4,698 vs XBANK ex-target 4,402 (+%6,7; n=7); Is Y. 4,7 ayni tarafta | 12-09: halefe devredildi"
+2026-12-08,GARAN,deger onarimi 2/2 VE RSI-Wilder settled <68 VE settled > EMA20,Artis %16 -> %20,expired,"1/3: RSI 44,00 ✓; settled 137,10 < EMA20 141,09 ✗ (-%2,83); deger 0/2 ✗ -> ARTIS YOK | 12-09: halefe devredildi"
+2026-12-08,GARAN,RSI-14 settled-Wilder tekrar >=68,Artis yasagi GERI GELIR (artis tetigi askiya),expired,"12-07: 44,00 | 12-09: halefe devredildi"
+2026-12-08,TOASO,settled <229,Stop kesimi (TAM),expired,"12-07 settled 247,40 (tampon %7,44; dun %8,00). Gun-ici 12-08 TV 249,10 / Is Y. 249,20 | 12-09: halefe devredildi"
+2026-12-08,TOASO,settled <EMA20 (settled) 2 ardisik seans,Bilgi: trend teyidi kirildi -> 5.5 ikame girisinde boyut artisi YASAK; stop degismez,expired,"0/2: 12-07 settled 247,40 > EMA20 245,56 (+%0,75) -> ATESLENMEDI | 12-09: halefe devredildi"
+2026-12-08,TOASO,starter -> %10 artis: 2026Q4 KAP bilancosu (2027-02-16) ayni-donem 5.5 testinde tekrar gecer VE settled > EMA20,Artis %5 -> %10,expired,0/2 (bilanco 2027-02-16 [get_earnings 12-08]); settled > EMA20 bugun ✓ (bilanco bacagi bekleniyor) | 12-09: halefe devredildi
+2026-12-08,ALARK,settled <98,Stop kesimi (TAM),expired,"12-07 settled 107,90 (tampon %9,18). Gun-ici 12-08 TV 108,00 / Is Y. 107,90 -> %9,3 uzakta | 12-09: halefe devredildi"
+2026-12-08,ALARK,F/K (TV) >= XUMAL ex-target medyan 2 ardisik olculen seans,Deger bacagi BOZULDU -> %5 -> 0 (tam cikis),expired,"0/2: 12-08 TV 6,572 vs XUMAL ex-target 6,602 (-%0,5; n=13; dun 6,744 -> emsal medyani 2. gun dustu). Is Y. 7,8 vs 6,602 (+%18,1) TERS (3. gun). Baglayici TV (5); TAMPON COK INCE | 12-09: halefe devredildi"
+2026-12-08,ALARK,"KAP: konsolidasyon degisikligi / tek seferlik kazanc teyidi (9A ciro 39,07 mlr vs 6A 5,58 mlr)",Bilgi: 5.5 testi tek seferlik kalemle geciyorsa tez yeniden yazilir,expired,"Acik soru; yeni KAP bilgisi yok (araç seti bilanco-disi bildirimi okuyamiyor, 5 kor nokta) | 12-09: halefe devredildi"
+2026-12-08,TUPRS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter) - TUPRS-4,expired,"12-08: Sart 2 ✗ (12-07 settled 332,50 < EMA20 337,51; -%1,48). Sart 3 ✗. MACD TV -5,63 -> huni disi | 12-09: halefe devredildi"
+2026-12-08,BIMAS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),expired,"0/3: settled 365,75 < EMA20 372,93 ✗ (-%1,93); MACD TV -4,30 huni disi | 12-09: halefe devredildi"
+2026-12-08,ISCTR,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,expired,12-08: MACD<0 -> huni disi (TV MACD>0 listesinde yok) | 12-09: halefe devredildi
+2026-12-08,VAKBN,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,FROTO,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,CCOLA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),expired,"12-08: MACD TV +1,23 hunide; F/K TV 10,656 > XUSIN ex-target 9,993 ✗ (+%6,6) | 12-09: halefe devredildi"
+2026-12-08,ENJSA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,TCELL,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,KRDMD,Q3 ayni-ceyrek kar kaniti + F/K < XUSIN ex-target + settled >ema20,Starter %5,expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,THYAO,Watchlist -> cekirdek: SECIM KRITERI 3 bacak + settled >ema20,Starter %5,expired,"Deger ✓ (3,859 < 11,998); trend ✗ (12-07 settled 310,50 < EMA20 312,10; -%0,51); buyume 5.5 GECMEZ (9A reel -%23,6) -> 2026Q4 KAP (2027-03-03) ile yeniden | 12-09: halefe devredildi"
+2026-12-08,TSKB,SECIM KRITERI 3 bacak,Starter %5,expired,12-08: MACD<0 -> huni disi | 12-09: halefe devredildi
+2026-12-08,TCKRC,SECIM KRITERI 3 bacak,Starter %5,expired,"12-08: MACD TV -0,71 -> HUNIDEN CIKTI (dun +0,04); deger ✓ (7,827 < 10,656); buyume 5.5 ✓; katalizor olculemedi. 12-07 settled 114,80 < EMA20 118,88 | 12-09: halefe devredildi"
+2026-12-08,AKSA,SECIM KRITERI 3 bacak,Starter %5,expired,"12-08: MACD TV -0,085 -> huni disi; 5.5 GECMEZ (reel -%41,7) | 12-09: halefe devredildi"
+2026-12-08,CWENE,SECIM KRITERI 3 bacak,Starter %5,expired,"F/K 6,527 < XUHIZ ex-target 11,998 ✓; 5.5 GECMEZ (reel -%47,4) | 12-09: halefe devredildi"
+2026-12-08,NAKIT,METHODOLOGY 5.3/2 - nakit >%40 iken her OLCULEN seansta BAGLAYICI KISIT sayiyla,Baglayici kisit kaydi,expired,12-08 (52. olcum): nakit %74; DEGER 7 (5 pahali + 2 bos) vs BUYUME 2 (THYAO/CWENE - yargi) vs KATALIZOR 0. 5.3/3 veri-boslugu sayaci 1/5 -> 0/5 SIFIRLANDI (TCKRC huni disi) | 12-09: halefe devredildi
+2026-12-08,METODOLOJI,5.5 ikamesiyle giren isimler (starter) - ikamenin kendi alfasi,2027-01-04 aylik incelemede ilk degerlendirme; ikame tutulur / sikilastirilir / kaldirilir,expired,"12-08: as-of 12-07 TOASO +3,50 / ALARK +2,55 (n=3 seans, gurultu) | 12-09: halefe devredildi"
+2026-12-08,METODOLOJI,MACD>0 momentum kapisi (11-02 8.1-C on-kayitli test),Kapi korunur; 2027-01-04te yeniden olcum,expired,"12-08: huni 11 isim (TV=MCP birebir); giren yok; cikan GARAN (TV -0,09), MPARK, TCKRC | 12-09: halefe devredildi"
+2026-12-08,METODOLOJI,Emsal F/K kaynagi TradingView; Is Yatirim tekil F/K capraz kontrol,Iki kaynak yan yana; isaret farki raporlanir,expired,"n=38 (12-08: GARAN 4,698/4,7 ayni; TOASO 9,797/7,1 ayni; ALARK 6,572/7,8 TERS - 3. gun) | 12-09: halefe devredildi"
+2026-12-08,ALTYAPI,RSI/MACD ayrismasi (TV gun-ici vs settled-Wilder),5 limiti: muhafazakar okuma; iki deger raporlanir,expired,"12-08: GARAN RSI settled 44,00 / TV 45,13; TOASO 51,26 / 52,39; ALARK 56,16 / 56,49. MACD GARAN settled +0,17 / TV -0,09 (ISARET AYRISTI) | 12-09: halefe devredildi"
+2026-12-08,ALTYAPI,borsamcp-new durum izleme,MCP calisiyorsa birincil; degilse HTTP yedek yolu,expired,"12-08: MCP TAM (get_historical_data, scan_stocks, get_earnings, get_financial_ratios, get_analyst_data, get_macro_data TCMB DONDU - Kasim %30,08). Is Y. HisseTekil + TV scanner HTTP calisti | 12-09: halefe devredildi"
+2026-12-08,GARAN,2 ardisik settled > EMA20 (settled),Bilgi: trend sarti yeniden saglanir -> artis tetigi 1/3 -> 2/3; stop degismez,expired,"0/2: 12-07 settled 137,10 < EMA20 141,09 | 12-09: halefe devredildi"
+2026-12-09,GARAN,settled <132,Stop kesimi (TAM) - TRAILING,active,"12-08 settled 136,90 (tampon %3,58; dun %3,72) -> ATESLENMEDI. Gun-ici 12-09 TV 137,40 (10:38) / Yahoo 136,70 (10:28) -> %3,9 uzakta"
+2026-12-09,GARAN,"RSI-14 (Wilder, settled) <38",Kademe dusur %16 -> %10,active,"12-08 settled-Wilder 43,71 (TV gun-ici 44,72)"
+2026-12-09,GARAN,2 ardisik settled >=160,Trailing stop yeniden yazilir (yapiya demirli),active,"0/2: 12-08 settled 136,90 (%16,87 uzakta)"
+2026-12-09,GARAN,F/K (TV) < XBANK ex-target medyan 2 ardisik olculen seans,Deger bacagi ONARILDI -> alim listesine geri al,active,"0/2: 12-09 TV 4,674 vs XBANK ex-target 4,394 (+%6,4; n=7). Is Y. capraz kontrol bugun alinamadi (MCP 503)"
+2026-12-09,GARAN,deger onarimi 2/2 VE RSI-Wilder settled <68 VE settled > EMA20,Artis %16 -> %20,active,"1/3: RSI 43,71 ✓; settled 136,90 < EMA20 140,69 ✗ (-%2,69); deger 0/2 ✗ -> ARTIS YOK"
+2026-12-09,GARAN,RSI-14 settled-Wilder tekrar >=68,Artis yasagi GERI GELIR (artis tetigi askiya),active,"12-08: 43,71"
+2026-12-09,TOASO,settled <229,Stop kesimi (TAM),active,"12-08 settled 252,00 (tampon %9,13; dun %7,44). Gun-ici 12-09 TV 254,00 / Yahoo 254,00"
+2026-12-09,TOASO,settled <EMA20 (settled) 2 ardisik seans,Bilgi: trend teyidi kirildi -> 5.5 ikame girisinde boyut artisi YASAK; stop degismez,active,"0/2: 12-08 settled 252,00 > EMA20 246,17 (+%2,37) -> ATESLENMEDI"
+2026-12-09,TOASO,starter -> %10 artis: 2026Q4 KAP bilancosu (2027-02-16) ayni-donem 5.5 testinde tekrar gecer VE settled > EMA20,Artis %5 -> %10,active,0/2 (bilanco 2027-02-16 [get_earnings 12-08 kaydi]); settled > EMA20 bugun ✓
+2026-12-09,ALARK,settled <98,Stop kesimi (TAM),active,"12-08 settled 102,40 (tampon %4,30; dun %9,18 - TEK SEANSTA -%5,10, XU100 -%0,25 -> -4,84 puan). Gun-ici 12-09 TV 103,00 / Yahoo 102,70 -> %4,9 uzakta"
+2026-12-09,ALARK,F/K (TV) >= XUMAL ex-target medyan 2 ardisik olculen seans,Deger bacagi BOZULDU -> %5 -> 0 (tam cikis),active,"0/2: 12-09 TV 6,256 vs XUMAL ex-target 6,633 (-%5,7; n=13) -> tampon GENISLEDI (fiyat dususu F/K'yi indirdi). Is Y. capraz kontrol bugun alinamadi"
+2026-12-09,ALARK,"KAP: konsolidasyon degisikligi / tek seferlik kazanc teyidi (9A ciro 39,07 mlr vs 6A 5,58 mlr)",Bilgi: 5.5 testi tek seferlik kalemle geciyorsa tez yeniden yazilir,active,"Acik soru; 12-08 -%5,10 idiyosinkratik dusus ACIKLANAMADI (KAP akisi okunamiyor; web aramasinda 12-08 tarihli bildirim bulunamadi - 5 kor nokta)"
+2026-12-09,TUPRS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter) - TUPRS-4,active,"12-09: Sart 2 ✗ (12-08 settled 330,00 < EMA20 336,79; -%2,02). Sart 3 ✗. MACD TV -5,25 -> huni disi"
+2026-12-09,BIMAS,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"0/3: settled 372,25 < EMA20 372,87 ✗ (-%0,17, cok yakin); MACD TV -3,38 huni disi"
+2026-12-09,ISCTR,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,active,"12-09: MACD TV -0,40 -> huni disi"
+2026-12-09,VAKBN,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris,active,"12-09: MACD TV -0,86 -> huni disi"
+2026-12-09,FROTO,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"12-09: MACD TV -1,72 -> huni disi"
+2026-12-09,CCOLA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"12-09: MACD TV +0,99 hunide; F/K TV 10,400 > XUSIN ex-target 9,980 ✗ (+%4,2)"
+2026-12-09,ENJSA,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"12-09: MACD TV -2,54 -> huni disi"
+2026-12-09,TCELL,METHODOLOGY 5.2 geri giris kapisi (3 sart),Yeniden giris (starter),active,"12-09: MACD TV -3,52 -> huni disi"
+2026-12-09,KRDMD,Q3 ayni-ceyrek kar kaniti + F/K < XUSIN ex-target + settled >ema20,Starter %5,active,"12-09: MACD TV -1,17 -> huni disi"
+2026-12-09,THYAO,Watchlist -> cekirdek: SECIM KRITERI 3 bacak + settled >ema20,Starter %5,active,"Deger ✓ (3,795 < 12,212); trend ✗ (12-08 settled 309,75 < EMA20 311,88; -%0,68); buyume 5.5 GECMEZ (9A reel -%23,6) -> 2026Q4 KAP (2027-03-03) ile yeniden"
+2026-12-09,TSKB,SECIM KRITERI 3 bacak,Starter %5,active,"12-09: MACD TV -0,31 -> huni disi"
+2026-12-09,TCKRC,SECIM KRITERI 3 bacak,Starter %5,active,"12-09: MACD TV -1,14 -> huni disi; deger ✓ (7,725 < 10,400)"
+2026-12-09,AKSA,SECIM KRITERI 3 bacak,Starter %5,active,"12-09: MACD TV -0,094 -> huni disi; 5.5 GECMEZ (reel -%41,7)"
+2026-12-09,CWENE,SECIM KRITERI 3 bacak,Starter %5,active,"MACD TV +0,088 hunide; F/K 6,415 < XUHIZ ex-target 12,212 ✓; 5.5 GECMEZ (reel -%47,4)"
+2026-12-09,NAKIT,METHODOLOGY 5.3/2 - nakit >%40 iken her OLCULEN seansta BAGLAYICI KISIT sayiyla,Baglayici kisit kaydi,active,12-09 (53. olcum): nakit %74; DEGER 6 (4 pahali + 2 bos F/K) vs BUYUME 2 (THYAO/CWENE - yargi) vs KATALIZOR 0. 5.3/3 veri-boslugu sayaci 0/5
+2026-12-09,METODOLOJI,5.5 ikamesiyle giren isimler (starter) - ikamenin kendi alfasi,2027-01-04 aylik incelemede ilk degerlendirme; ikame tutulur / sikilastirilir / kaldirilir,active,"12-09: as-of 12-08 TOASO +5,59 / ALARK -2,25 (n=4 seans, gurultu; isaret AYRISTI)"
+2026-12-09,METODOLOJI,MACD>0 momentum kapisi (11-02 8.1-C on-kayitli test),Kapi korunur; 2027-01-04te yeniden olcum,active,"12-09: huni 10 isim (yalniz TV; MCP scan_stocks 503); giren yok; cikan BRSAN (TV -0,44)"
+2026-12-09,METODOLOJI,Emsal F/K kaynagi TradingView; Is Yatirim tekil F/K capraz kontrol,Iki kaynak yan yana; isaret farki raporlanir,active,n=38 (12-09: Is Y. tekil F/K alinamadi - MCP 503; sayac ilerlemedi)
+2026-12-09,ALTYAPI,RSI/MACD ayrismasi (TV gun-ici vs settled-Wilder),5 limiti: muhafazakar okuma; iki deger raporlanir,active,"12-09: GARAN RSI settled 43,71 / TV 44,72; TOASO 53,91 / 55,06; ALARK 46,61 / 47,65. MACD GARAN settled -0,16 / TV -0,37 (isaret ayrismasi KAPANDI - ikisi de negatif)"
+2026-12-09,ALTYAPI,borsamcp-new durum izleme,MCP calisiyorsa birincil; degilse HTTP yedek yolu,active,"12-09: MCP 503 (oturum acilisinda + yeniden baglanma basarisiz). HTTP yedek yolu TAM: Yahoo chart (XU100 settled + gun-ici), TV scanner (prev-close + gostergeler + F/K), Is Y. HisseTekil (settled seri). Analist/earnings/makro yeni olcum yok (devralindi)"
+2026-12-09,GARAN,2 ardisik settled > EMA20 (settled),Bilgi: trend sarti yeniden saglanir -> artis tetigi 1/3 -> 2/3; stop degismez,active,"0/2: 12-08 settled 136,90 < EMA20 140,69"
+2026-12-09,ALARK,settled <EMA20 (settled) 2 ardisik seans,Bilgi: trend teyidi kirildi -> 5.5 ikame girisinde boyut artisi YASAK; stop degismez (TOASO ile simetrik),active,"1/2: 12-08 settled 102,40 < EMA20 104,75 (-%2,24). YENI (12-09) - TOASO 12-03 presedaniyla simetrik"
