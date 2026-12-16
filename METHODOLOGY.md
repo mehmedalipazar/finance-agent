@@ -223,6 +223,23 @@ ALARK geçiyor. Yani ikame, huninin en çok "kaçırılan fırsat" diye yazılan
 gevşetme değil, **ölçülebilir bir sıkı test**tir. TTM ya da nominal QoQ kıyası §5.4'teki gibi
 ikame **olamaz** (bu kural nominal değil reel YoY, aynı-dönem kıyasıdır).
 
+### 5.6 Değer bacağı BORÇ KOLU simetrik uygulanır (2026-12-16; ilk uygulama 2026-12-17)
+
+**Ölçülen sorun:** SEÇİM KRİTERİ değer bacağını "F/K < hedef hariç emsal medyanı **VEYA** net borç/FAVÖK < 2"
+diye tanımlar. Uygulamada huni yalnızca F/K kolunu ölçtü; borç kolu yalnız elde tutulan ASELS için
+(12-14'ten beri) ölçüldü. 12-16'da Yahoo `financialData` ile MACD>0 isimlerinin tümü bilgi amaçlı
+ölçüldü: F/K kolunda "pahalı" sayılan 7 ismin 5'i (AHGAZ −1,58 · BIMAS 0,74 · BRSAN 0,74 · ENERY −0,37 ·
+MPARK 1,12) borç kolunu geçiyor. Bu bir **asimetri**dir: aynı kriter elde tutulan isme uygulanıp adaylara uygulanmıyordu.
+
+**Kural:**
+1. Huninin değer adımında her MACD>0 isim için **iki kol** ölçülür: F/K (TV, §5.1 hedef hariç medyan) ve
+   net borç/FAVÖK = (`totalDebt` − `totalCash`) ÷ `ebitda` [Yahoo `financialData`]. Biri geçerse değer bacağı geçer.
+2. FAVÖK tanımsız olan sektörler (bankalar, sigorta) yalnızca F/K koluyla ölçülür.
+3. Borç verisi okunamayan isim için yalnız F/K kolu bağlayıcıdır (borç kolu "ölçülemedi"; KURAL 2 gereği kol varsayılmaz).
+4. **Önceden yazma (§5.3/3 ilkesi):** kural 12-16'da yazıldı; **12-16'da hiçbir ismi içeri almaz**. İlk uygulama 12-17.
+5. Diğer bacaklar (büyüme §5.4/§5.5, KAP katalizörü, MACD>0, §5.2) **değişmez**; borç koluyla değer bacağını geçen
+   isim yalnızca **starter (%5)** boyutta girer.
+
 ## 6. Günlük rutinin ledger görevleri (sırayla, rapor yazılmadan ÖNCE)
 
 1. `get_historical_data` ile dünün kesinleşmiş kapanışlarını çek → `data/prices.csv`'ye ekle
