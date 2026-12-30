@@ -679,9 +679,9 @@ alma eşiğiyle aynıdır (md.3).
 
 ## 8. Tarihçe notları
 
-- v1 dönemi raporları (2026-06-16 → 09-17, 66 adet) bu repoda tutulmaz; arşiv:
-  `github.com/mehmedalipazar/finance-agent` (`reports/`). O dönemin ölçülebilir kaydı bu
-  ledger'dadır (`data/*.csv`, 2026-06-16'dan itibaren). Aşağıdaki iki not o arşive aittir.
+- v1 dönemi raporları (2026-06-16 → 09-17, 66 adet) bu repoda tutulmaz ve yayında değildir. O
+  dönemin ölçülebilir kaydı bu ledger'dadır (`data/*.csv`, 2026-06-16'dan itibaren). Aşağıdaki iki
+  not o raporlara aittir.
 - 2026-06-20 ve 2026-06-21 raporları eski günlük-cron döneminden kalmadır (Cmt/Paz, seans yok);
   `prices.csv`'de bu tarihler yoktur. 25 Haz'dan beri cron yalnızca hafta içi çalışır.
 - 2026-06-16 → 07-01 raporlarındaki performans tabloları intraday çapalıydı; 2026-07-02

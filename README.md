@@ -1,6 +1,6 @@
-# finance-agent v2 — Günlük BIST100 Analiz Ajanı
+# finance-agent — Günlük BIST100 Analiz Ajanı
 
-[![ledger](https://github.com/mehmedalipazar/finance-agent-v2/actions/workflows/ledger.yml/badge.svg)](https://github.com/mehmedalipazar/finance-agent-v2/actions/workflows/ledger.yml)
+[![ledger](https://github.com/mehmedalipazar/finance-agent/actions/workflows/ledger.yml/badge.svg)](https://github.com/mehmedalipazar/finance-agent/actions/workflows/ledger.yml)
 
 Hafta içi her sabah 10:30'da (TRT) çalışan otonom bir Claude Code rutini. BIST100'ü tarar,
 günün 5 hisselik yatırım komitesi raporunu yazar ve önceki önerilerinin gerçekleşen
@@ -22,7 +22,7 @@ ilk portföye hiç dokunulmasaydı **1.047 TL**. Manşet metrik bunu göstermiyo
 açık pozisyonları sayıyordu. Kök sebep: satılan hissenin fiyatı defterden düşüyor, dolayısıyla
 "stop kuralı işe yarıyor" iddiası hiçbir zaman sınanamıyordu. Eksik fiyatlar geriye dönük
 tamamlandığında 9 kesimin 8'inin alfa kaybettirdiği görüldü.
-Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md) · v1 rapor arşivi: [finance-agent](https://github.com/mehmedalipazar/finance-agent)
+Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md)
 
 ## İyileştirmeler
 
