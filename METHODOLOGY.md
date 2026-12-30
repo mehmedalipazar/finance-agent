@@ -29,6 +29,7 @@ doğrudan `main`'e push eder.
 | `scripts/ledger_brief.py` | Günlük LEDGER ÖZETİ: backfill listesi, açık pozisyonlar, son ağırlıklar, aktif tetikler (§6.3) | Elle |
 | `scripts/validate_ledger.py` | Defter kurallarının mekanik denetimi; HATA varsa commit edilmez (§6.4) | Elle |
 | `scripts/fetch_closes.py` | Kesinleşmiş kapanışlar için ikinci kanal (§6.1) | Elle |
+| `scripts/growth_leg.py` | §5.3 büyüme bacağı kararı (TMS 29 sınıfı ve aynı-rapor kontrolü) | Elle |
 | `scripts/ledger.py` | Yukarıdaki üç script'in ortak yardımcıları (izleme penceresi, seans takvimi, metin tavanları) | Elle |
 | `tests/` | Script testleri — her biri ölçülmüş bir hatayı kilitler (`python3 -m unittest discover -s tests`) | Elle |
 | `.github/workflows/ledger.yml` | Her push'ta testler + `validate_ledger.py` (rutinin push'unu bağımsız denetler) | Elle |
@@ -225,7 +226,31 @@ tutarlı.**
 
 > **Faaliyet kârı (FAALİYET KARI/ZARARI) YoY REEL pozitif VEYA faaliyet zarardan kâra dönmüş.**
 
-- "REEL" = nominal YoY büyüme > son açıklanan TÜFE YoY (§5'in L55 düzeltmesi burada da geçerli).
+- **"REEL" tanımı (hesap hatası düzeltmesi; 2026-11-05'te bulundu, 2026-12-30'da yürürlüğe girdi).**
+  TMS 29 uygulayan şirkette aynı raporun iki sütunu arasındaki YoY **zaten reeldir**; TÜFE
+  düşülmez. Kanıt: Tüpraş 1Y25 faaliyet kârı ilk açıklamada 13.747, 2Ç26 sunumunda 18.161 mn TL;
+  net satış 351.316 → 464.119. İki kalemde de oran **1,3211**. 9A25'te Tüpraş, Aygaz ve
+  Gübretaş'ın oranı **1,297**, yani Eylül 2026 TÜFE'si. Eski "nominal > TÜFE" testi fiilen ~+%30
+  reel eşik koyuyordu. Bölümün başındaki eski REEL rakamları bu hatayı taşır: CWENE (+%9,6),
+  GLRMK (+%9,3) ve SAHOL (+%16,0) o günkü veride aslında büyüyordu.
+- **Karar komutu:** `python3 scripts/growth_leg.py --cur … --prior … --sinif … --ayni-rapor`.
+  Besleme iki faaliyet alanı döndürdüyse (aşağıda ALAN TANIMI) komut her alan için ayrı
+  çalıştırılır; bacak ancak ikisi de GEÇTİ ise geçer.
+  - `--sinif tms29`: TMS 29 uygulayan şirket. `finansal`: banka/sigorta. `doviz`: fonksiyonel
+    para birimi döviz. `belirsiz`: kapsam doğrulanmadı. Son ikisi ÖLÇÜLEMEDİ döner.
+  - `--ayni-rapor` yalnızca **en son açıklanan dönemin** sütunu beslemedeyse ve önceki yılın aynı
+    dönemiyle kıyaslanıyorsa verilir. Eski yıl çiftleri karışık paradadır: Türk Telekom `2025Q3`
+    Eylül 2026 parasında, `2024Q3` eski parada kalmış. Kuşkuda KAP raporunun iki sütunu okunur.
+- **Tek çeyrek hesabı yasaktır.** Kümülatif sütunlar farklı satın alma gücünde olabilir: Tüpraş
+  `2025Q2 − 2025Q1` = 13.069, doğrusu 12.712.
+- **Yıl sonu bilançosu:** beslemenin `2025Q4` sütunu şirketin yazdığı rakam değildir; bin TL
+  raporlayan 7 şirketin 7'sinde yuvarlaması bozuktur (2026-12-30). Q4/yıllık veriyle bir pozisyon
+  §7.4 yol 2'den kesilmeden önce iki sütun KAP raporundan teyit edilir.
+- **Geçiş:** eski tanımla REEL ✗ yazılan isimler "önceden elenmiş" SAYILMAZ, ilk rutinde yeniden
+  ölçülür. 2026-12-30'da 9A26 / 9A25 iki alanda da pozitif bulunanlar (yalnızca büyüme bacağı; değer
+  ve katalizör ayrıca ölçülür): AYGAZ +%24,0 / +%52,8 · CCOLA +%14,3 / +%14,0 · ASELS +%15,3 /
+  +%33,3 · ENJSA +%10,7 / +%11,4 · AKSEN +%7,2 / +%13,2 · GRSEL +%5,4 / +%8,6 · GUBRF +%2,4 / +%13,4.
+  Geçen isimler L217 kohortundan çıkarılır, 7.16'nın `n`'i yeniden sayılır.
 - Ölçüm `get_financial_statements period=quarterly last_n=12` ile yapılır (L77); BIST kalemleri
   **yıl-içi kümülatiftir**, dolayısıyla `2026Q2` sütunu doğrudan H1-2026'dır ve karşılığı
   `2025Q2` sütunudur. Q1+Q2 **toplanmaz**.
@@ -462,6 +487,8 @@ ateşleyen **her** ön-kayıt bir kesimdi.
    öğrenimin n'i bu yolla şişmişti (7.4 n=40 → 27, 7.12 52 → 42, 7.28 37 → 33 isim; 7.9, 7.13,
    7.17, 7.21, 7.25'te tekrar sayımı). 11-02 derin incelemesi kuralı elle uygulamaya almıştı ama
    METHODOLOGY'ye yazılmadığı için iki hafta içinde aşındı. Mekanik denetimi yoktur (7.20).
+6. Ön-kayıt ve n eşiği **alfa iddiaları** içindir. Hesap hatası düzeltmesi (ör. §5.3 REEL
+   tanımı) alfa iddiası değildir; ertelenmez, ayrı etiketlenip hemen uygulanır.
 
 ### 7.2 ZAMAN UFKU İLE TETİK UFKU UYUMU (v2)
 
@@ -534,8 +561,8 @@ bu bölüm onu uygular.
 iki yoldan biriyle yapılır:
 1. **Hard stop (sermaye koruma):** girişten **%−15 veya daha derin** bir seviyede, tek
    kesinleşmiş kapanışla (§7.2 istisnası, değişmedi).
-2. **Tez çöküşü:** tezin büyüme/kazanç bacağı **taze KAP verisiyle** çöker — §5.3 faaliyet kârı
-   YoY REEL negatife döner (banka/sigortada: KAP-teyitli EPS miss). Değer bacağının emsal
+2. **Tez çöküşü:** tezin büyüme/kazanç bacağı **taze KAP verisiyle** çöker — `growth_leg.py`
+   KALDI döner (banka/sigortada: KAP-teyitli EPS miss). ÖLÇÜLEMEDİ kesim üretmez. Değer bacağının emsal
    de-rating'iyle düşmesi tek başına tez çöküşü DEĞİLDİR (7.19).
 
 **Hard stop dışındaki her fiyat eşiği** (üç ardışık kapanış dahil) en fazla **ağırlığı yarıya

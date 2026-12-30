@@ -33,7 +33,7 @@ Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md) · v1 rapor arşivi:
 | Paranın karşılığı | Elle, bir kez hesaplandı | 1.000 TL model portföyü her gün hesaplanır |
 | Kanıt standardı | Ölçülemeyen vaka kuralın lehine sayılıyordu | Simetrik: ölçülemeyen vaka sayılmaz |
 | Stop tetikleri | 6–24 aylık tez, tek seanslık tetik | Tetik ufku tez ufkuyla uyumlu; günde en fazla 3 yeni tetik |
-| Kurallar | Yalnızca metin | Mekanik denetim + 27 test + CI |
+| Kurallar | Yalnızca metin | Mekanik denetim + 35 test + CI |
 | Günlük okuma yükü | ~390 KB CSV | ~25 KB özet (`ledger_brief.py`), %94 azalma |
 | Veri kesintisi | Defter donuyordu | İkinci kanal (`fetch_closes.py`); defter bağımsız kaynakla 660/660 doğrulandı |
 
@@ -42,7 +42,7 @@ Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md) · v1 rapor arşivi:
 ```
 reports/      Günlük raporlar (v2)
 data/         Defter: prices · positions · weights · triggers (CSV)
-scripts/      compute_perf · ledger_brief · validate_ledger · fetch_closes
+scripts/      compute_perf · ledger_brief · validate_ledger · fetch_closes · growth_leg
 tests/        Script testleri
 docs/         v1 kök neden analizi
 METHODOLOGY.md   Tek otoriter metodoloji
@@ -57,6 +57,7 @@ python3 scripts/compute_perf.py              # performans: açık · realize · 
 python3 scripts/ledger_brief.py              # günün defter özeti
 python3 scripts/validate_ledger.py           # defter kuralları (HATA = 0 olmalı)
 python3 scripts/fetch_closes.py --verify 10  # son 10 seansı bağımsız kaynakla karşılaştır
+python3 scripts/growth_leg.py --help         # büyüme bacağı kararı (METHODOLOGY §5.3)
 python3 -m unittest discover -s tests        # testler
 ```
 

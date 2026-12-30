@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import ledger as L  # noqa: E402
+import growth_leg as G  # noqa: E402
 
 POS_COLS = ["ticker", "sector", "entry_date", "report_price", "entry_close", "initial_stop",
             "current_stop", "initial_target", "status", "exit_date", "exit_close", "exit_reason"]
@@ -297,6 +298,41 @@ class Tracking(unittest.TestCase):
         mon_evening = datetime(2026, 9, 21, 18, 30, tzinfo=L.TRT)
         self.assertEqual(L.candidate_sessions("2026-09-17", mon_morning), ["2026-09-18"])
         self.assertEqual(L.candidate_sessions("2026-09-17", mon_evening), ["2026-09-18", "2026-09-21"])
+
+
+class GrowthLeg(unittest.TestCase):
+    """2026-11-05 hatası: TMS 29 karşılaştırması zaten reelken TÜFE ikinci kez düşülüyordu."""
+
+    def test_comparative_column_is_restated_tupras_h1(self):
+        self.assertTrue(G.column_restated(18161, 13747, 32.11))
+        self.assertTrue(G.column_restated(464119, 351316, 32.11))
+
+    def test_comparative_column_is_restated_ttkom_q3(self):
+        self.assertTrue(G.column_restated(214959, 165695, 29.73))
+
+    def test_unrestated_column_is_detected(self):
+        self.assertFalse(G.column_restated(13747, 13747, 32.11))
+
+    def test_growth_below_inflation_passes_for_tms29(self):
+        """Eski kuralın yanlış elediği vakalar: GRSEL +%13,3, TTKOM +%3,6."""
+        self.assertEqual(G.growth_leg(2144.2, 1893.1, "tms29", True), G.GECTI)
+        self.assertEqual(G.growth_leg(24757, 23893, "tms29", True), G.GECTI)
+
+    def test_operating_decline_still_fails(self):
+        self.assertEqual(G.growth_leg(4287, 5533, "tms29", True), G.KALDI)
+
+    def test_loss_to_profit_passes_and_stays_in_loss_fails(self):
+        self.assertEqual(G.growth_leg(100, -13, "tms29", True), G.GECTI)
+        self.assertEqual(G.growth_leg(-5, -13, "tms29", True), G.KALDI)
+
+    def test_mixed_purchasing_power_is_not_measured(self):
+        """Türk Telekom 2025Q3 yeni, 2024Q3 eski parada: besleme +%47,6, şirket +%13,8."""
+        self.assertEqual(G.growth_leg(214959, 145591, "tms29", False), G.OLCULEMEDI)
+
+    def test_scope_classes(self):
+        self.assertEqual(G.growth_leg(100, 90, "finansal", True), G.KAPSAM_DISI)
+        self.assertEqual(G.growth_leg(100, 90, "doviz", True), G.OLCULEMEDI)
+        self.assertEqual(G.growth_leg(100, 90, "belirsiz", True), G.OLCULEMEDI)
 
 
 class Brief(Base):
