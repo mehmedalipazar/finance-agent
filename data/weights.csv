@@ -742,3 +742,8 @@ date,ticker,weight_pct,delta_pp,trigger
 2026-12-29,TCKRC,20,0,"Tetik yok -> sabit. 12-28 settled 105,50: hard 89,67 atesLEMEDI (tampon %17,7), L244 3x<100 0/3 (esige %5,5). §7.3 %20 tavaninda. bkz. rapor 2026-12-29 S2"
 2026-12-29,TOASO,11.5,0,"Tetik yok -> sabit. 12-28 settled 287,00: hard 216,96 atesLEMEDI (tampon %32,3), L255 3x<220 0/3. bkz. rapor 2026-12-29 S2"
 2026-12-29,CASH,40,0,"Tetik yok -> sabit. Nakit %40 = tavan (asmiyor), §7.3 Bant 1 sayaci 0. Huni olculdu (100->42->2, SMA20 vekili). bkz. rapor 2026-12-29 S3-S4"
+2026-12-30,GARAN,22,0,"Tetik yok -> sabit (KURAL 9). 12-29 settled 143,10: hard 118 atesLEMEDI (tampon %21,3), L27 3x<120 0/3, settled RSI 57,7 (>38). bkz. rapor 2026-12-30 S2"
+2026-12-30,BIMAS,6.5,0,"Tetik yok -> sabit. 12-29 settled 409,00: hard 328 atesLEMEDI (tampon %24,7). Yol 2 KAP 2027-03-12. bkz. rapor 2026-12-30 S2"
+2026-12-30,TCKRC,20,0,"Tetik yok -> sabit. 12-29 settled 114,30: hard 89,67 atesLEMEDI (tampon %27,5), L244 3x<100 0/3. Settled EMA20 ustune dondu. §7.3 %20 tavaninda. bkz. rapor 2026-12-30 S2"
+2026-12-30,TOASO,11.5,0,"Tetik yok -> sabit. 12-29 settled 297,25: hard 216,96 atesLEMEDI (tampon %37,0), L255 3x<220 0/3. bkz. rapor 2026-12-30 S2"
+2026-12-30,CASH,40,0,"Tetik yok -> sabit. Nakit %40 = tavan (asmiyor), §7.3 Bant 1 sayaci 0. Huni olculdu (100->71->2, SMA20 vekili). bkz. rapor 2026-12-30 S3-S4"
