@@ -19,14 +19,18 @@ Denetlenenler:
                 olan isim AÇIK pozisyon mu · açık pozisyon son günde var mı
   triggers.csv  durum değerleri · kapanmış isme ait AKTİF (bayat) tetik · KURAL 9(c)
                 günlük 3 yeni tetik bütçesi · aktif tetik enflasyonu (uyarı)
+  dividends.csv §4.5: biçim · yinelenen (ex_date,ticker) · seans olmayan ex-date · kaynaksız
+                satır · tek taksitte >%15 verim (uyarı: oran % ↔ TL birim hatası)
   metin tavanı  §6.3: ledger hücreleri kısa kalır, uzun gerekçe rapora yazılır
-  rapor         son raporun compute_perf.py özet satırlarını AYNEN içerip içermediği
-                (elle "düzeltme" ve ledger'dan SONRA güncellenmemiş bayat çıktı yakalanır)
+  rapor         son raporun compute_perf.py'nin A–E + İzleme bloklarındaki özet VE tablo
+                satırlarını AYNEN içerip içermediği (elle "düzeltme", yarım yapıştırma ve
+                ledger'dan SONRA güncellenmemiş bayat çıktı yakalanır)
   gizlilik      yerel çalışma dosyaları git'te izlenmez
 
 Kullanım: python3 scripts/validate_ledger.py [--root DİZİN] [--no-report] [--no-git]
 """
 import argparse
+import csv
 import re
 import subprocess
 import sys
@@ -46,6 +50,10 @@ VERBATIM_FROM = "2026-09-21"     # bu tarihten itibaren rapor ↔ compute_perf b
 SECTION_E_FROM = "2026-09-22"    # §E bu tarihten itibaren zorunlu (öncesinde varsa denetlenir)
 FORBIDDEN_PATHS = re.compile(r"(^|/)routine/|prompt", re.IGNORECASE)
 ACTIVE_TRIGGER_SOFT_CAP = 40
+DIV_YIELD_WARN = 0.15            # tek taksitte bunun üstü olağandışı → UYARI
+DIV_YIELD_ERR = 0.50             # bunun üstü ancak oran % ↔ TL birim hatasıdır (100 kat) → HATA
+# compute_perf bölüm anahtarı (başlığın ilk iki karakteri) → hata mesajındaki ad
+REPORT_SECTIONS = {"A)": "A", "B)": "B", "C)": "C", "D)": "D", "E)": "E", "İz": "İzleme"}
 
 
 class Report:
@@ -285,8 +293,54 @@ def check_triggers(root, rep, positions):
                  f"artık ölçülmeyen/bayat olanları expire et.")
 
 
+def check_dividends(root, rep, prices, positions, bench_dates):
+    """METHODOLOGY §4.5 — temettü kaydı getiriyi doğrudan değiştirir; biçimi ve tarihi denetlenir."""
+    path = Path(root) / "data" / "dividends.csv"
+    if not path.exists():
+        return  # temettü kaydı olmayan defter geçerlidir
+    with open(path, encoding="utf-8", newline="") as f:
+        header = next(csv.reader(f), [])
+    if header != L.DIV_COLS:
+        rep.err(f"dividends.csv başlığı '{','.join(L.DIV_COLS)}' olmalı (bulunan: {','.join(header)}).")
+        return
+    as_of = bench_dates[-1] if bench_dates else ""
+    sessions = set(bench_dates)
+    known = {p["ticker"].strip() for p in positions}
+    seen = set()
+    for i, r in enumerate(L.load_rows(root, "dividends.csv"), start=2):
+        d, t, g = (r.get("ex_date") or "").strip(), (r.get("ticker") or "").strip(), fnum(r.get("gross"))
+        tag = f"dividends.csv L{i} ({t} {d})"
+        if not is_date(d):
+            rep.err(f"dividends.csv L{i}: geçersiz ex_date '{d}'.")
+            continue
+        if not t or g is None or g <= 0:
+            rep.err(f"{tag}: geçersiz ticker/tutar ({r.get('gross')!r}) — hisse başına BRÜT TL, > 0.")
+            continue
+        if (d, t) in seen:
+            rep.err(f"{tag}: yinelenen satır — temettü iki kez sayılır.")
+        seen.add((d, t))
+        if not (r.get("source") or "").strip():
+            rep.err(f"{tag}: kaynak boş — satır İKİ kaynak uyuşunca yazılır (METHODOLOGY §4.5).")
+        if date.fromisoformat(d).weekday() >= 5:
+            rep.err(f"{tag}: ex-date hafta sonu — seans yok.")
+        elif d <= as_of and d not in sessions:
+            rep.err(f"{tag}: ex-date bir seans DEĞİL ({L.BENCH}'de yok) — günlük seri ve model portföy "
+                    f"bu temettüyü hiçbir gün göremez; tarihi doğrula.")
+        if t not in known:
+            rep.warn(f"{tag}: {t} positions.csv'de yok — hiçbir getiriye girmez.")
+        before = [x for x in prices.get(t, {}) if x < d]
+        y = g / prices[t][max(before)] if before else 0.0
+        if y > DIV_YIELD_ERR:
+            rep.err(f"{tag}: brüt {g:g} TL, önceki kapanışın %{y * 100:.0f}'i — oran (%) TL diye yazılmış "
+                    f"(İş Yatırım brüt ORAN verir: TL = oran / 100, nominal 1 TL). Tutarı düzelt.")
+        elif y > DIV_YIELD_WARN:
+            rep.warn(f"{tag}: brüt {g:g} TL, önceki kapanışın %{y * 100:.0f}'i — olağandışı yüksek verim; "
+                     f"kaynağı ve birimi (TL/hisse, bölünmeye göre düzeltilmiş) doğrula.")
+
+
 def check_text_caps(root, rep):
-    keycol = {"weights.csv": "date", "triggers.csv": "date_set", "positions.csv": "exit_date"}
+    keycol = {"weights.csv": "date", "triggers.csv": "date_set", "positions.csv": "exit_date",
+              "dividends.csv": "ex_date"}
     for (fname, col), cap in L.TEXT_CAPS.items():
         for i, r in enumerate(L.load_rows(root, fname), start=2):
             d = (r.get(keycol[fname]) or "").strip()
@@ -325,17 +379,28 @@ def check_report(root, rep):
         if line.startswith("#### "):
             section = line[5:7]
         elif line.startswith("<details>"):
-            section = None  # günlük seri ve sonrası özet satırı değildir
-        elif line.startswith("**") and section in ("A)", "B)", "C)", "D)", "E)"):
-            need.append((section, line.strip()))
+            section = None  # günlük seri ve sonrası denetlenmez (rapora alınması zorunlu değil)
+        elif section in REPORT_SECTIONS:
+            row = line.startswith("|") and bool(set(line) - set("|-: "))  # ayraç satırı bilgi taşımaz
+            if row or line.startswith("**"):
+                need.append((section, row, line.strip()))
     has_e = "#### E) MODEL PORTFÖY" in text
-    for sec, line in need:
+    bad_rows = {}
+    for sec, row, line in need:
         if sec == "E)" and rdate < SECTION_E_FROM and not has_e:
             continue
-        if line not in text:
-            rep.err(f"rapor {latest.name}: compute_perf §{sec[0]} satırı raporda AYNEN yok → "
-                    f"«{L.clip(line, 110)}». Script'i ledger'ın SON hâliyle yeniden çalıştırıp "
-                    f"çıktıyı AYNEN yapıştır (elle düzeltme yasak).")
+        if line in text:
+            continue
+        if row:  # bayat raporda onlarca satır birden düşer: bölüm başına TEK hata
+            bad_rows.setdefault(sec, []).append(line)
+            continue
+        rep.err(f"rapor {latest.name}: compute_perf §{REPORT_SECTIONS[sec]} satırı raporda AYNEN yok → "
+                f"«{L.clip(line, 110)}». Script'i ledger'ın SON hâliyle yeniden çalıştırıp "
+                f"çıktıyı AYNEN yapıştır (elle düzeltme yasak).")
+    for sec, lines in bad_rows.items():
+        rep.err(f"rapor {latest.name}: compute_perf §{REPORT_SECTIONS[sec]} tablosunun {len(lines)} satırı "
+                f"raporda AYNEN yok (ilki → «{L.clip(lines[0], 110)}»). Tabloyu elle yazma/kısaltma; "
+                f"script çıktısını AYNEN yapıştır.")
 
 
 def check_privacy(root, rep):
@@ -366,6 +431,7 @@ def main():
         check_coverage(rep, prices, positions, bench_dates)
         check_weights(root, rep, positions)
         check_triggers(root, rep, positions)
+        check_dividends(root, rep, prices, positions, bench_dates)
     check_text_caps(root, rep)
     if not args.no_report:
         check_report(root, rep)

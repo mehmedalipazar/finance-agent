@@ -77,6 +77,31 @@ def main():
         print("- İzleme penceresi dolan (artık çekilmez): "
               + ", ".join(f"{t} (çıkış {xd}, {k} seans)" for t, xd, k in trk["dropped"]))
     print("- ATOMİK SEANS KURALI: bir seans ya listedeki TÜM semboller için yazılır ya hiç yazılmaz.")
+
+    # temettü (METHODOLOGY §4.5): ex-date'teki düşüş kayıp değildir; eşikler temettü kadar kayar
+    divs = L.load_dividends(root)
+    upcoming, recent = [], []
+    for t in syms:
+        for d, a in sorted(divs.get(t, {}).items()):
+            if d > as_of:
+                upcoming.append((d, t, a))
+            else:
+                k = L.sessions_after(bench_dates, d, as_of)
+                if k <= L.DIV_RECENT_SESSIONS:
+                    recent.append((d, t, a, k))
+    if upcoming:
+        print("- Temettü — YAKLAŞAN ex-date: "
+              + ", ".join(f"**{t} {d}** brüt {fnum(a)} TL" for d, t, a in sorted(upcoming))
+              + " → ex-date sabahı yeniden teyit et; o ismin ex-date'ten ÖNCE yazılmış fiyat eşiklerini "
+                "(current_stop + tetik seviyeleri) temettü kadar AŞAĞI çek (§4.5 Kural 2).")
+    if recent:
+        print(f"- Temettü — son {L.DIV_RECENT_SESSIONS} seansta ex-date: "
+              + ", ".join(f"**{t} {d}** brüt {fnum(a)} TL ({k} seans önce)" for d, t, a, k in sorted(recent))
+              + " → ex-date'ten önce yazılmış eşikler kaydırıldı mı KONTROL ET; bu pencerede "
+                "`kapanış < ema20` farkı temettüden küçükse tetik ateşlemiş SAYILMAZ.")
+    print("- Temettü görevi (§4.5): haftada bir ve her yeni girişte `python3 scripts/fetch_closes.py --dividends` "
+          "(ağ kapalıysa `get_corporate_actions`) → izlenen isimde yeni ex-date varsa iki kaynakla "
+          "`data/dividends.csv`'ye ekle. Getiri/alfa temettü DAHİL hesaplanır.")
     print()
 
     # 2) açık pozisyonlar
@@ -155,6 +180,7 @@ def main():
     print()
     print("1. Backfill (§1) → 2. `python3 scripts/compute_perf.py` (karar girdisi) → 3. analiz + ledger güncelle "
           "→ 4. `compute_perf.py`'yi ledger'ın SON hâliyle YENİDEN çalıştır, rapora AYNEN yapıştır "
+          "(A–E + İzleme; özet VE tablo satırları denetlenir) "
           "→ 5. `python3 scripts/validate_ledger.py` HATA=0 → 6. commit + push.")
 
 

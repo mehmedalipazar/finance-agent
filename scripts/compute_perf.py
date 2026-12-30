@@ -29,8 +29,14 @@ v1'e göre DÖRT DÜZELTME (gerekçeleri METHODOLOGY.md §4):
   7. MODEL PORTFÖY (§E): weights.csv'de ilan edilen ağırlıklar (nakit dahil)
      birebir izlenseydi 1.000 TL ne olurdu. v1 kök neden analizinin elle yapılan
      ölçümü (1.000 → 910 TL) artık her gün deterministik üretilir.
+  8. TEMETTÜ (METHODOLOGY §4.5): ex-date'teki fiyat düşüşü kayıp DEĞİLDİR. Hak edilen
+     brüt temettü (giriş < ex_date ≤ bitiş) getiriye eklenir; günlük seride ex-date
+     getirisine, model portföyde nakde girer. 09-16'da BIMAS 2,50 TL temettü dağıttığı
+     gün stop 405'e 0,50 TL kalmıştı — temettüsüz eşdeğer tampon 3,00 TL'ydi.
+     dividends.csv yoksa/boşsa çıktı eskisiyle birebir aynıdır.
 
 Girdi:  data/prices.csv (yalnızca KESİNLEŞMİŞ kapanışlar) · data/positions.csv · data/weights.csv
+        · data/dividends.csv (isteğe bağlı)
 Çıktı:  stdout'a markdown — raporun "Gerçekleşen Performans" bölümüne AYNEN yapıştırılır.
 
 Kullanım: python3 scripts/compute_perf.py [--root DİZİN]
@@ -87,13 +93,49 @@ def load_weights(root):
         return list(csv.DictReader(f))
 
 
+def load_dividends(root):
+    """data/dividends.csv → {ticker: {ex_date: hisse başına BRÜT TL}} (METHODOLOGY §4.5)."""
+    path = root / "data" / "dividends.csv"
+    divs = {}
+    if not path.exists():
+        return divs
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            try:
+                amt = float(row["gross"])
+                t, d = row["ticker"].strip(), row["ex_date"].strip()
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue  # biçim hataları validate_ledger.py'de raporlanır
+            if amt > 0 and t and d:
+                divs.setdefault(t, {})[d] = amt
+    return divs
+
+
 def on_or_before(series, d):
     """series içinde d ve öncesindeki son tarih (yoksa None)."""
     ds = [x for x in series if x <= d]
     return max(ds) if ds else None
 
 
-def model_portfolio(prices, bench, all_dates, weight_rows, warnings):
+def earned(divs, t, after, upto):
+    """Hak edilen temettüler [(ex_date, brüt)]: after < ex_date ≤ upto.
+
+    Giriş kapanışta yapılır → ex-date'te açılan pozisyon o temettüyü ALMAZ (giriş günü hariç);
+    ex-date'te kapanışta çıkan pozisyon ALIR (bitiş günü dahil).
+    """
+    return sorted((d, a) for d, a in divs.get(t, {}).items() if after < d <= upto)
+
+
+def div_items(rows, key="divs"):
+    """[(ticker, ex_date, brüt, getiriye katkı pp)] — raporda ayrı satırda gösterilir."""
+    return [(r["ticker"], d, a, a / r["entry"] * 100) for r in rows for d, a in r.get(key, [])]
+
+
+def div_list(items):
+    return " · ".join(f"{t} {d} {tr_num(a)} TL ({tr_pp(pp)})" for t, d, a, pp in items)
+
+
+def model_portfolio(prices, bench, all_dates, weight_rows, warnings, divs=None):
     """weights.csv'de ilan edilen ağırlıklar birebir izlenseydi (METHODOLOGY §4.3).
 
     Konvansiyon (v1 kök neden analizindeki "Senaryo B" ile aynı):
@@ -104,7 +146,10 @@ def model_portfolio(prices, bench, all_dates, weight_rows, warnings):
       - Nakit getirisi %0, işlem maliyeti yok.
       - Seans olmayan günde (hafta sonu/tatil) ilan edilen ağırlık, izleyen ilk
         seansın kapanışında infaz edilir.
+      - Temettü (§4.5): ex-date'e TAŞINAN lot × brüt temettü nakde eklenir (o günün
+        işlemlerinden ÖNCE — ex-date kapanışında alınan lot temettü almaz).
     """
+    divs = divs or {}
     declared = {}
     for r in weight_rows:
         try:
@@ -122,6 +167,7 @@ def model_portfolio(prices, bench, all_dates, weight_rows, warnings):
     start = min(eff)
     cash, sh, last, prev_w = 1.0, {}, {}, {}
     sessions, cash_sum, missing = 0, 0.0, []
+    collected = []  # (ticker, ex_date, brüt, 1.000 TL başına tahsilat)
     nav = 1.0
     for d in all_dates:
         if d < start:
@@ -129,6 +175,11 @@ def model_portfolio(prices, bench, all_dates, weight_rows, warnings):
         for t in set(sh) | set(eff.get(d, {})):
             if t != CASH and t in prices and d in prices[t]:
                 last[t] = prices[t][d]
+        for t, n in sh.items():
+            a = divs.get(t, {}).get(d)
+            if a and n > 1e-12:
+                cash += n * a
+                collected.append((t, d, a, n * a * 1000))
         nav = cash + sum(n * last[t] for t, n in sh.items() if n)
         if d in eff:
             tgt = {t: w for t, w in eff[d].items() if t != CASH}
@@ -166,6 +217,7 @@ def model_portfolio(prices, bench, all_dates, weight_rows, warnings):
         churn.append(sum(abs(c.get(t, 0.0) - p.get(t, 0.0))
                          for t in set(p) | set(c) if t != CASH))
     return {"start": start, "end": end, "sessions": sessions, "nav": nav, "xu": xu,
+            "dividends": collected,
             "avg_cash": cash_sum / sessions if sessions else 0.0,
             "churn_total": sum(churn), "churn_days": len(churn),
             "churn_last20": sum(churn[-20:]), "n_last20": len(churn[-20:])}
@@ -180,6 +232,7 @@ def main():
     warnings = []
     prices = load_prices(root)
     positions = load_positions(root)
+    divs = load_dividends(root)
 
     if BENCH not in prices:
         print(f"HATA: prices.csv içinde {BENCH} yok.")
@@ -232,18 +285,26 @@ def main():
 
         # iki bacak AYNI tarihte durur: XU100 bacağı hissenin durduğu kapanışa hizalanır
         bd = on_or_before(bench, last_d)
-        ret = (last / entry - 1) * 100
+        got = earned(divs, t, ed, last_d)  # temettü kayıp değildir (METHODOLOGY §4.5)
+        for d, _ in got:
+            if d not in prices[t]:
+                warnings.append(f"{t}: temettü ex-date {d} için prices.csv satırı yok — günlük seri "
+                                f"ve model portföy bu temettüyü göremez.")
+        ret = ((last + sum(a for _, a in got)) / entry - 1) * 100
         xu = (bench[bd] / bench[bed] - 1) * 100
 
         r = {"ticker": t, "entry_date": ed, "entry": entry, "last": last, "last_date": last_d,
-             "ret": ret, "xu": xu, "alpha": ret - xu, "status": status, "exit_date": exit_date}
+             "ret": ret, "xu": xu, "alpha": ret - xu, "status": status, "exit_date": exit_date,
+             "divs": got}
 
         # --- KESİM MALİYETİ: tutsaydık? (METHODOLOGY §4.2) ---
         if closed:
             nd = on_or_before(prices[t], as_of)
             if nd and nd > last_d:
                 hbd = on_or_before(bench, nd)
-                hold_ret = (prices[t][nd] / entry - 1) * 100
+                hgot = earned(divs, t, ed, nd)  # tutan, çıkış SONRASI temettüyü de alırdı
+                r["hold_divs"] = [x for x in hgot if x[0] > last_d]
+                hold_ret = ((prices[t][nd] + sum(a for _, a in hgot)) / entry - 1) * 100
                 hold_xu = (bench[hbd] / bench[bed] - 1) * 100
                 r["hold_alpha"] = hold_ret - hold_xu
                 r["hold_px"] = prices[t][nd]
@@ -276,8 +337,9 @@ def main():
             both = [r for r in cur if r["entry_date"] <= prev
                     and prev in prices[r["ticker"]] and d in prices[r["ticker"]]]
             if both:
-                nav *= 1 + sum(prices[r["ticker"]][d] / prices[r["ticker"]][prev] - 1
-                               for r in both) / len(both)
+                # ex-date getirisi = (kapanış + temettü) / önceki kapanış − 1 (§4.5)
+                nav *= 1 + sum((prices[r["ticker"]][d] + divs.get(r["ticker"], {}).get(d, 0.0))
+                               / prices[r["ticker"]][prev] - 1 for r in both) / len(both)
                 xunav *= bench[d] / bench[prev]
                 rel = nav / xunav
                 peak_rel = max(peak_rel, rel)
@@ -310,6 +372,10 @@ def main():
         print(f"**Eşit-ağırlık açık ({len(open_rows)} isim):** getiri {tr_pct(o_ret)} · "
               f"XU100 {tr_pct(o_xu)} · **ALFA {tr_pct(o_ret - o_xu)}** · "
               f"isabet {sum(1 for r in open_rows if r['alpha'] > 0)}/{len(open_rows)}")
+        items = div_items(open_rows)
+        if items:
+            print(f"**Temettü dahil (brüt, METHODOLOGY §4.5):** {div_list(items)} · "
+                  f"eşit-ağırlık ortalamaya etkisi {tr_pp(sum(x[3] for x in items) / len(open_rows))}")
     else:
         print("*Açık pozisyon yok.*")
     print()
@@ -329,6 +395,10 @@ def main():
         print(f"**Eşit-ağırlık realize ({len(closed_rows)} pozisyon):** getiri {tr_pct(c_ret)} · "
               f"XU100 {tr_pct(c_xu)} · **ALFA {tr_pct(c_ret - c_xu)}** · "
               f"isabet {sum(1 for r in closed_rows if r['alpha'] > 0)}/{len(closed_rows)}")
+        items = div_items(closed_rows)
+        if items:
+            print(f"**Temettü dahil (brüt, METHODOLOGY §4.5):** {div_list(items)} · "
+                  f"eşit-ağırlık ortalamaya etkisi {tr_pp(sum(x[3] for x in items) / len(closed_rows))}")
     else:
         print("*Kapanmış pozisyon yok.*")
     print()
@@ -349,6 +419,11 @@ def main():
               f"portföy {tr_pct(pr)} · XU100 {tr_pct(xr)} · **ALFA {tr_pp(al)}**")
         print(f"**Maks. rölatif düşüş (XU100'e karşı):** {tr_pct(max_dd)}"
               + (f" ({max_dd_d})" if max_dd_d else ""))
+    items = div_items(booked)
+    if items:
+        print(f"**Temettü etkisi (METHODOLOGY §4.5):** manşet getiri ve alfaya "
+              f"{tr_pp(sum(x[3] for x in items) / len(booked))} · XU100 FİYAT endeksidir (temettüsüz) → "
+              f"alfa, endeksin temettü verimi kadar yukarı yanlıdır")
     print()
 
     # D) KESİM MALİYETİ — v2'nin yeni bölümü
@@ -373,6 +448,9 @@ def main():
         print()
         print(f"**Net kesim etkisi ({len(meas)} ölçülebilir kesim):** {tr_pp(net)} · "
               f"ortalama {tr_pp(net / len(meas))} · **doğru kesim {good}/{len(meas)}**")
+        items = div_items(meas, "hold_divs")
+        if items:
+            print(f"**Tutsaydık bacağında çıkış SONRASI temettü (brüt, METHODOLOGY §4.5):** {div_list(items)}")
     else:
         print("*Ölçülebilir kesim yok.*")
     for r in meas:
@@ -397,7 +475,7 @@ def main():
     print()
 
     # E) MODEL PORTFÖY — ilan edilen ağırlıklar birebir izlenseydi
-    mp = model_portfolio(prices, bench, all_dates, load_weights(root), warnings)
+    mp = model_portfolio(prices, bench, all_dates, load_weights(root), warnings, divs)
     print("#### E) MODEL PORTFÖY — 1.000 TL testi (METHODOLOGY §4.3)")
     print()
     if mp and mp["sessions"]:
@@ -414,6 +492,10 @@ def main():
               f"**ağırlık devri (nakit hariç Σ|Δ|):** {tr_num(mp['churn_total'], 0)} puan / "
               f"{mp['churn_days']} rapor günü · son {mp['n_last20']} rapor günü: "
               f"{tr_num(mp['churn_last20'], 0)} puan")
+        if mp["dividends"]:
+            print("**Tahsil edilen temettü (brüt, nakde eklendi — METHODOLOGY §4.5):** "
+                  + " · ".join(f"{t} {d} {tr_num(a)} TL/hisse → {tr_num(tl)} TL" for t, d, a, tl in mp["dividends"])
+                  + f" · toplam {tr_num(sum(x[3] for x in mp['dividends']))} TL (1.000 TL başına)")
     else:
         print("*weights.csv yok veya henüz infaz edilmiş ağırlık yok.*")
     print()
@@ -427,6 +509,10 @@ def main():
         for r in watch_rows:
             print(f"| {r['ticker']} | {r['entry_date']} | {tr_num(r['entry'])} | {tr_num(r['last'])} "
                   f"| {tr_pct(r['ret'])} | {tr_pct(r['xu'])} | {tr_pct(r['alpha'])} |")
+        items = div_items(watch_rows)
+        if items:
+            print()
+            print(f"**Temettü dahil (brüt, METHODOLOGY §4.5):** {div_list(items)}")
         print()
 
     # günlük seri

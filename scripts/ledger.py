@@ -25,9 +25,12 @@ TEXT_CAPS = {
     ("triggers.csv", "action"): 200,
     ("triggers.csv", "notes"): 300,
     ("positions.csv", "exit_reason"): 400,
+    ("dividends.csv", "source"): 200,
 }
 TRIGGER_BUDGET_FROM = "2026-09-18"   # KURAL 9(c) v2 ile başladı
 TRIGGER_BUDGET = 3
+DIV_COLS = ["ex_date", "ticker", "gross", "source"]   # METHODOLOGY §4.5
+DIV_RECENT_SESSIONS = 20             # ex-date sonrası ema20 kıyasının yanlı kaldığı pencere
 
 
 def now_trt():
@@ -54,6 +57,47 @@ def load_prices(root):
         except (KeyError, ValueError, AttributeError):
             continue  # biçim hataları validate_ledger'da raporlanır
     return prices
+
+
+def load_dividends(root):
+    """data/dividends.csv → {ticker: {ex_date: hisse başına BRÜT TL}} (METHODOLOGY §4.5).
+
+    Dosya yoksa boş döner. Biçim hataları validate_ledger'da raporlanır.
+    """
+    divs = {}
+    for r in load_rows(root, "dividends.csv"):
+        try:
+            amt = float(r["gross"])
+            t, d = r["ticker"].strip(), r["ex_date"].strip()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if amt > 0 and t and d:
+            divs.setdefault(t, {})[d] = amt
+    return divs
+
+
+def dividend_windows(positions, bench_dates):
+    """{ticker: [(giriş, bitiş | None)]} — bir temettünün getiriye girebildiği pencereler (§4.5).
+
+    Açık/izleme: giriş → ucu açık. Kapanmış: giriş → çıkış + 60 seans ("tutsaydık" bacağı çıkış
+    sonrası temettüyü de sayar); 60 seans henüz dolmadıysa ucu açıktır.
+    """
+    out = {}
+    for p in positions:
+        t, ed = p["ticker"].strip(), (p.get("entry_date") or "").strip()
+        xd = (p.get("exit_date") or "").strip()
+        hi = None
+        if p["status"].strip() == "closed" and xd:
+            after = [d for d in bench_dates if d > xd]
+            if len(after) >= TRACK_SESSIONS:
+                hi = after[TRACK_SESSIONS - 1]
+        out.setdefault(t, []).append((ed, hi))
+    return out
+
+
+def dividend_relevant(windows, ticker, ex_date):
+    """Hak ediş kuralı: giriş < ex_date ≤ bitiş (giriş günü HARİÇ — giriş kapanışta yapılır)."""
+    return any(lo < ex_date and (hi is None or ex_date <= hi) for lo, hi in windows.get(ticker, []))
 
 
 def sessions_after(bench_dates, d, upto):

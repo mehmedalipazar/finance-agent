@@ -22,6 +22,11 @@ Kullanım:
   python3 scripts/fetch_closes.py              # kuru çalıştırma: eklenecek satırları göster
   python3 scripts/fetch_closes.py --write      # data/prices.csv'ye ekle
   python3 scripts/fetch_closes.py --verify 10  # defterin son 10 seansını kaynakla karşılaştır
+  python3 scripts/fetch_closes.py --dividends  # temettü kayıtlarını kaynakla karşılaştır (§4.5)
+
+Temettü (METHODOLOGY §4.5): bu script kaynaktan `events=div,splits` istiyor ama 2026-09-21'e kadar
+yanıtı atıyordu; defter BIMAS'ın 09-16 temettüsünü (2,50 TL) kayıp olarak yazmıştı. `--dividends`
+pozisyon pencerelerine düşen ex-date'leri defterle karşılaştırır; deftere YAZMAZ (iki kaynak kuralı).
 
 Çıkış kodu: 0 tamam · 2 ağ erişimi yok (egress engelli / kaynak kapalı) · 3 eksik veri
 """
@@ -55,6 +60,14 @@ class NetworkBlocked(Exception):
 
 def yahoo_daily(symbol, start, end):
     """symbol için [start, end] aralığındaki günlük kapanışlar → {YYYY-MM-DD: close}."""
+    return yahoo_chart(symbol, start, end)[0]
+
+
+def yahoo_chart(symbol, start, end):
+    """[start, end] aralığı → (kapanışlar, temettüler, bölünmeler); hepsi {YYYY-MM-DD: değer}.
+
+    Temettü = hisse başına BRÜT TL (METHODOLOGY §4.5). Kaynak yalnızca GEÇMİŞ ex-date'leri verir.
+    """
     p1 = int(datetime.fromisoformat(start).replace(tzinfo=timezone.utc).timestamp()) - 86400
     p2 = int(datetime.fromisoformat(end).replace(tzinfo=timezone.utc).timestamp()) + 2 * 86400
     q = urllib.parse.urlencode({"period1": p1, "period2": p2, "interval": "1d", "events": "div,splits"})
@@ -68,26 +81,75 @@ def yahoo_daily(symbol, start, end):
         except urllib.error.HTTPError as e:
             last_err = f"{host}: HTTP {e.code}"
             if e.code == 404:
-                return {}
+                return {}, {}, {}
             continue
         except Exception as e:  # URLError, timeout, proxy CONNECT reddi…
             last_err = f"{host}: {type(e).__name__}: {e}"
             continue
         res = (data.get("chart") or {}).get("result") or []
         if not res:
-            return {}
+            return {}, {}, {}
         off = res[0].get("meta", {}).get("gmtoffset", 10800)
+
+        def day(t):
+            return (datetime.fromtimestamp(t, timezone.utc) + timedelta(seconds=off)).date().isoformat()
+
         ts = res[0].get("timestamp") or []
         cl = ((res[0].get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
         out = {}
         for t, c in zip(ts, cl):
             if c is None:
                 continue
-            d = (datetime.fromtimestamp(t, timezone.utc) + timedelta(seconds=off)).date().isoformat()
+            d = day(t)
             if start <= d <= end:
                 out[d] = round(float(c), 2)
-        return out
+        ev = res[0].get("events") or {}
+        dv, sp = {}, {}
+        for e in (ev.get("dividends") or {}).values():
+            if e.get("amount") and start <= day(e["date"]) <= end:
+                dv[day(e["date"])] = float(e["amount"])
+        for e in (ev.get("splits") or {}).values():
+            if start <= day(e["date"]) <= end:
+                sp[day(e["date"])] = e.get("splitRatio") or f"{e.get('numerator')}:{e.get('denominator')}"
+        return out, dv, sp
     raise NetworkBlocked(last_err or "bilinmeyen ağ hatası")
+
+
+def check_dividends(root, prices, positions, bench_dates, syms):
+    """Defterdeki temettü kayıtlarını kaynakla karşılaştır (METHODOLOGY §4.5). Deftere YAZMAZ:
+    satır iki kaynak uyuşunca elle eklenir. Çıkış kodu: 0 tutarlı · 3 eksik/uyuşmaz kayıt."""
+    have = L.load_dividends(root)
+    windows = L.dividend_windows(positions, bench_dates)
+    lo, hi = bench_dates[0], L.today_trt()
+    missing = mismatch = ok = 0
+    for s in syms:
+        if s == L.BENCH:
+            continue
+        _, dv, sp = yahoo_chart(s, lo, hi)
+        for d, a in sorted(dv.items()):
+            if not L.dividend_relevant(windows, s, d):
+                continue  # pozisyon penceresi dışı: hiçbir getiriye girmez
+            mine = have.get(s, {}).get(d)
+            if mine is None:
+                missing += 1
+                before = [x for x in prices.get(s, {}) if x < d]
+                pct = f"  (önceki kapanışın %{a / prices[s][max(before)] * 100:.2f}'i)" if before else ""
+                print(f"EKSİK       {d},{s},{a:g}{pct} — ikinci kaynakla teyit edip data/dividends.csv'ye ekle")
+            elif abs(mine - a) / a > 0.01:
+                mismatch += 1
+                print(f"UYUŞMAZLIK  {d} {s}: defter {mine:g} · kaynak {a:g}")
+            else:
+                ok += 1
+        for d, ratio in sorted(sp.items()):
+            if L.dividend_relevant(windows, s, d):
+                print(f"BÖLÜNME     {d} {s} {ratio}: kaynak bölünmeye göre düzeltilmiş kapanış verir → {s}'in "
+                      f"defterdeki TÜM geçmişini yeniden çek, positions.csv fiyat alanlarını ölçekle (§4.5)")
+        time.sleep(0.2)
+    future = sorted((d, t) for t, ser in have.items() for d in ser if d > hi)
+    print(f"TEMETTÜ: {lo} → {hi} · {len(syms) - 1} sembol · {ok} kayıt uyuştu · {missing} eksik · "
+          f"{mismatch} uyuşmazlık" + (f" · {len(future)} ileri tarihli kayıt (kaynak yalnızca GEÇMİŞ "
+                                      f"ex-date verir; ex-date günü yeniden teyit et)" if future else ""))
+    return 3 if missing or mismatch else 0
 
 
 def main():
@@ -95,6 +157,8 @@ def main():
     ap.add_argument("--root", default=None)
     ap.add_argument("--write", action="store_true", help="data/prices.csv'ye ekle (varsayılan: kuru çalıştırma)")
     ap.add_argument("--verify", type=int, metavar="N", help="defterin son N seansını kaynakla karşılaştır")
+    ap.add_argument("--dividends", action="store_true",
+                    help="data/dividends.csv'yi kaynakla karşılaştır (METHODOLOGY §4.5; deftere yazmaz)")
     args = ap.parse_args()
     root = Path(args.root).resolve() if args.root else L.ROOT
 
@@ -106,6 +170,14 @@ def main():
     bench_dates = sorted(prices[L.BENCH])
     as_of = bench_dates[-1]
     syms = L.backfill_list(L.tracking(positions, bench_dates))
+
+    if args.dividends:
+        try:
+            sys.exit(check_dividends(root, prices, positions, bench_dates, syms))
+        except NetworkBlocked as e:
+            print(f"AĞ ERİŞİMİ YOK — ikinci kanal kapalı ({e}). Temettü karşılaştırması yapılamadı; "
+                  f"get_corporate_actions ile denetle (METHODOLOGY §4.5).")
+            sys.exit(2)
 
     if args.verify:
         window = bench_dates[-args.verify:]

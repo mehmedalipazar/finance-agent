@@ -25,10 +25,11 @@ doğrudan `main`'e push eder.
 | `data/positions.csv` | Pozisyon defteri: giriş tarihi/kapanışı, stop (initial + current), hedef, durum (open / watchlist / closed) | Rutin, yalnızca giriş/çıkış/stop-değişikliğinde |
 | `data/weights.csv` | Günlük örnek portföy ağırlıkları + Δ + değişim tetiği | Rutin, her rapor günü 5 satır ekler |
 | `data/triggers.csv` | Aktif izleme tetikleri (rotasyon, overweight, kesim koşulları) | Rutin, her gün durumları günceller (active/fired/expired) |
+| `data/dividends.csv` | Temettüler (`ex_date,ticker,gross,source`) — hisse başına **brüt** TL (§4.5) | Rutin, izlenen bir isimde ex-date ilan edildiğinde/gerçekleştiğinde (iki kaynak) |
 | `scripts/compute_perf.py` | Deterministik getiri/alfa/kesim maliyeti/model portföy hesabı; markdown üretir (§4) | Elle (metodoloji değişirse) |
 | `scripts/ledger_brief.py` | Günlük LEDGER ÖZETİ: backfill listesi, açık pozisyonlar, son ağırlıklar, aktif tetikler (§6.3) | Elle |
 | `scripts/validate_ledger.py` | Defter kurallarının mekanik denetimi; HATA varsa commit edilmez (§6.4) | Elle |
-| `scripts/fetch_closes.py` | Kesinleşmiş kapanışlar için ikinci kanal (§6.1) | Elle |
+| `scripts/fetch_closes.py` | Kesinleşmiş kapanışlar için ikinci kanal (§6.1); `--dividends` ile temettü kayıtlarının karşılaştırması (§4.5) | Elle |
 | `scripts/growth_leg.py` | §5.3 büyüme bacağı kararı (TMS 29 sınıfı ve aynı-rapor kontrolü) | Elle |
 | `scripts/ledger.py` | Yukarıdaki üç script'in ortak yardımcıları (izleme penceresi, seans takvimi, metin tavanları) | Elle |
 | `tests/` | Script testleri — her biri ölçülmüş bir hatayı kilitler (`python3 -m unittest discover -s tests`) | Elle |
@@ -128,7 +129,8 @@ ağırlık, nakit payı ve zamanlama da belirler. v1 kök neden analizinin en ö
 - **infaz = rapor gününün kesinleşmiş kapanışı** (rapor 10:30'da yayınlanır, kapanış ondan sonradır);
 - **yalnızca ağırlık DEĞİŞTİĞİNDE işlem yapılır**, Δ=0 gününde pozisyon sürüklenir (raporu
   izleyen kimse "değişmedi" gününde yeniden dengeleme yapmaz);
-- nakit getirisi %0, işlem maliyeti yok (ikisi de sonucu olduğundan İYİ gösterir);
+- nakit getirisi %0 (sonucu olduğundan KÖTÜ gösterir: para piyasası fonu 2026-06-16 → 11-02
+  arası +%15,8), işlem maliyeti yok (sonucu olduğundan İYİ gösterir);
 - yanında **ağırlık devri** (nakit hariç Σ|Δ|) yazılır — KURAL 9 whipsaw'ının sayısal ölçüsü.
 
 **Doğrulama:** motor v1 defterinde kök neden analizinin sayısını **kuruşu kuruşuna** üretir
@@ -163,6 +165,64 @@ ARTIŞI (yeni giriş, geri giriş veya ekleme; Bant 1/2 dağıtımı dahil) içi
 olarak `triggers.csv`'ye işlenir (çıpa = infaz günü settled) ve §7.3 tek-isim tavanının testiyle
 aynı formülle 60 ölçülen seans izlenir. Karşı-olgusal yarıların nakde göre toplam alfası
 **pozitifse** kural geri alınır.
+
+### 4.5 TEMETTÜ DÜZELTMESİ (2026-09-21'de yazıldı, 2026-12-30'da yürürlüğe girdi — `data/dividends.csv`)
+
+**Ölçüm:** defter yalnızca fiyat tutuyordu; temettü hiçbir yerde modellenmiyordu
+(`fetch_closes.py` kaynaktan `events=div,splits` istiyor ama yanıtı atıyordu). Hisse ex-date'te
+temettü kadar düşer ve bu düşüş deftere **kayıp** olarak giriyordu:
+
+- **BIMAS 2026-09-16 — brüt 2,50 TL (2. taksit).** Açık pozisyonun getirisi 0,65 puan eksik
+  ölçülüyordu. Aynı gün kapanış **405,50** ile stop **405**'in 0,50 TL üstünde kaldı ve L202 bunu
+  "portföyün en dar tamponu (%0,12)" diye kaydetti. Temettü düzeltilmiş tampon **3,00 TL (%0,74)** idi.
+- **TUPRS 2026-09-30 — brüt 6,7469533 TL (2. taksit): eksik kayıt YANLIŞ BİR SATIŞ üretti.** Hard
+  stop 323, ex-date'ten önce yazılmıştı ve kaydırılmadı. 2026-11-20'de kapanış **322,75** ile stopun
+  0,25 TL altında kaldı ve pozisyon TAM KESİLDİ (L248). Temettü düzeltilmiş eşik **316,25** idi;
+  tetik ateşlemezdi (temettü dahil getiri −%13,5, sınır −%15). 2026-12-29'a kadar en düşük kapanış
+  317,50 oldu; hisse 362,00'ye çıktı (+%12,2 · XU100 +%3,1). Satış geri alınmaz, defter olduğu gibi
+  kalır; ama L233 ve L258 okunurken bu vakanın hatalı eşikle ateşlediği yazılır.
+
+**Kural 1 — getiri temettü DAHİL ölçülür.** `data/dividends.csv` hisse başına **brüt** TL tutarı
+tutar. `prices.csv`'ye DOKUNULMAZ: kapanışlar ham kalır, kaynak karşılaştırması (§6.1)
+bozulmaz. `compute_perf.py`:
+- **pozisyon bacakları (§A/§B/§D):** `getiri = (son kapanış + Σ temettü) / giriş − 1`. Temettü
+  **`giriş < ex_date ≤ bitiş`** ise hak edilir: giriş kapanışta yapıldığı için ex-date'te açılan
+  pozisyon o temettüyü ALMAZ, ex-date'te kapanan pozisyon ALIR. "Tutsaydık" bacağı çıkıştan
+  sonraki temettüleri de sayar (yoksa kesim, temettü kadar haksız yere doğru görünür);
+- **günlük seri (§C):** ex-date getirisi `(kapanış + temettü) / önceki kapanış − 1`;
+- **model portföy (§E):** ex-date'te `lot × brüt temettü` nakde eklenir (ödeme T+2'dir; tahakkuk esası).
+
+Uygulanan her temettü, ilgili bölümün altında **ayrı bir satırda**, ortalamaya etkisiyle yazılır;
+okuyan, temettüsüz rakamı geri hesaplayabilir. Kayıt yoksa çıktı eski çıktıyla birebir aynıdır.
+
+**Bilinen yanlılıklar (ikisi de sonucu olduğundan İYİ gösterir):** (i) XU100 bir **fiyat
+endeksidir**, temettü içermez; getiri endeksi bu araç setinde yoktur. Alfa, endeksin aynı
+dönemdeki temettü verimi kadar yukarı yanlıdır (BIST100'de yılda ~%2–3, ağırlığı Mart–Haziran).
+(ii) Tutar **brüttür**; bireysel yatırımcının eline geçen net tutar stopaj (%15) kadar düşüktür.
+
+**Kural 2 — fiyat eşikleri ex-date'te temettü kadar kaydırılır.** Ex-date sabahı, o isim için
+ex-date'ten ÖNCE yazılmış tüm fiyat seviyeleri (`positions.csv.current_stop`, tetik koşullarındaki
+sayısal fiyat eşikleri) brüt temettü kadar AŞAĞI çekilir — BIST'in ex-date'te yaptığı baz fiyat
+düzeltmesinin aynısı. Bu bir kural değişikliği değil **birim dönüşümüdür**: yeni tetik satırı
+açılmaz, KURAL 9(c) bütçesinden sayılmaz; hücreye `temettü düz. −X` notu düşülür. ema/RSI gibi
+türetilmiş göstergeler düzeltilemez: ex-date'i izleyen 20 seansta `kapanış < ema20` kıyası en çok
+temettü kadar aleyhe yanlıdır; fark temettüden KÜÇÜKSE tetik ateşlemiş SAYILMAZ (§5'in
+"muhafazakâr okuma" ilkesi). Hangi ismin bu pencerede olduğunu `ledger_brief.py` §1 söyler.
+
+**İlk rutinin işi:** BIMAS'ın 2026-12-16 temettüsü (2,50 TL) hard stop 328'den sonra geldi →
+`positions.csv` ve L234'te 328 → **325,50**.
+
+**Kaynak ve kayıt:** satır, **iki kaynak** uyuşunca yazılır — `get_corporate_actions`
+(`dividend_rates`: brüt oran % / 100 = TL, nominal 1 TL) · Yahoo chart `events` · KAP/temettü
+takvimi. İlan edilmiş GELECEK ex-date yazılabilir (eşik kaydırması önceden görülsün diye) ve
+ex-date günü yeniden teyit edilir. `python3 scripts/fetch_closes.py --dividends` defteri Yahoo ile
+karşılaştırır (kaynak yalnızca GEÇMİŞ ex-date'leri verir; çıkış kodu 3 = eksik/uyuşmaz kayıt).
+`get_corporate_actions` **`year` süzgeciyle** çağrılır: süzgeçsiz çağrı 2026-09-21'de BIMAS'ın 2026
+taksitlerini döndürmedi, süzgeçli çağrı 2026-12-30'da eksiksiz döndürdü.
+
+**Bölünme/bedelsiz:** kaynaklar bölünmeye göre düzeltilmiş kapanış verir. İzleme penceresi içinde
+bölünme olursa o ticker'ın defterdeki TÜM geçmişi yeniden çekilir ve `positions.csv` fiyat alanları
+aynı oranda ölçeklenir. Alarmı: `validate_ledger.py` ±%10 uyarısı ve `fetch_closes.py --dividends`.
 
 ## 5. Yapısal veri limitleri (bir kez burada; günlük DÜRÜSTLÜK bölümünde TEKRARLANMAZ)
 
@@ -330,13 +390,17 @@ geri alınır. Kolun "çalıştığı", kaç ismi içeri aldığıyla DEĞİL, y
    halinde bölünür (MCP batch limiti). MCP kapalıysa ikinci kanal: `scripts/fetch_closes.py` (§6.1).
    **ATOMİK SEANS:** bir seans ya listedeki TÜM semboller için yazılır ya hiç yazılmaz —
    aksi hâlde alfa bacakları farklı tarihlerde durur.
+   **TEMETTÜ (§4.5):** özetin §1'indeki temettü satırını oku. İzlenen bir isimde yeni ex-date
+   varsa `data/dividends.csv`'ye ekle (iki kaynak); ex-date sabahı o ismin fiyat eşiklerini
+   temettü kadar kaydır. Haftada bir ve her yeni girişte `fetch_closes.py --dividends` ile denetle.
 2. `python3 scripts/compute_perf.py` çalıştır → karar girdisi (alfa eşikli tetikler bunu okur).
 3. Pozisyon değişikliği varsa (giriş/çıkış/stop güncellemesi) `data/positions.csv`'yi güncelle.
 4. Bugünün ağırlıklarını (Δ + tetik gerekçesi) `data/weights.csv`'ye ekle (KURAL 9 anti-whipsaw).
 5. `data/triggers.csv` durumlarını güncelle: tetiklenen → fired (+raporda aksiyon),
    geçersizleşen → expired, yeni tetik → yeni satır.
 6. `compute_perf.py`'yi **ledger'ın SON hâliyle YENİDEN** çalıştır → çıktıyı raporun
-   "Gerçekleşen Performans" bölümüne AYNEN yapıştır (A–E bölümlerinin tamamı). 2. adımın
+   "Gerçekleşen Performans" bölümüne AYNEN yapıştır (A–E bölümlerinin ve İzleme tablosunun
+   tamamı — özet satırları VE tablo satırları; yalnızca günlük seri atlanabilir). 2. adımın
    çıktısı, 3–5. adımlar defteri değiştirdiyse BAYATTIR.
 7. `python3 scripts/validate_ledger.py` → **HATA = 0 olmadan commit edilmez** (§6.4).
 
@@ -397,9 +461,15 @@ denetlenir; **HATA varsa çıkış kodu 1'dir ve commit edilmez.**
 | Kapanmış isme ait `active` tetik | v1'de 20 bayat tetik |
 | Günde en fazla 3 yeni tetik | KURAL 9(c) |
 | Metin tavanları | §6.3 |
-| Son rapor, `compute_perf.py` özet satırlarını (A–E) **AYNEN** içerir | §4 "elle hesap yok" + §6 adım 6 |
+| `dividends.csv`: biçim, yinelenen satır, seans olmayan ex-date, kaynaksız satır, önceki kapanışın %50'sini aşan tutar (brüt ORAN % TL diye yazılmış: 100 kat hata) | §4.5 |
+| Son rapor, `compute_perf.py`'nin A–E ve İzleme bloklarındaki özet **ve tablo** satırlarını **AYNEN** içerir | §4 "elle hesap yok" + §6 adım 6 |
 
-Günlük ±%10 limit aşımı ve 40'ın üstünde aktif tetik **UYARI**'dır (commit'i durdurmaz).
+Tablo satırı denetiminin gerekçesi: 2026-09-21 raporunda İzleme başlığı yapıştırılmış, tablosu
+yapıştırılmamıştı; yalnızca kalın özet satırlarına bakan eski denetim bunu da, elle değiştirilmiş
+bir tablo hücresini de yakalayamazdı.
+
+Günlük ±%10 limit aşımı, 40'ın üstünde aktif tetik ve tek taksitte %15'i aşan temettü verimi
+**UYARI**'dır (commit'i durdurmaz).
 Aynı script her push'ta GitHub Actions'ta da çalışır; rutinin push'u böylece rutinden
 bağımsız denetlenir. Düzeltilemeyen bir HATA (ör. kaynak kapalı) varsa rutin o değişikliği
 **geri alır** (seansı hiç yazmaz), HATA'yı bastırmaz.
@@ -458,7 +528,7 @@ kesinti günlerinde de kullanılmaz.
 
 ## 7. Geçmiş analiz derinliği
 
-- **Her gün:** ledger (4 CSV) + **yalnızca dünkü rapor** okunur. Tarihsel Öğrenimler bölümü
+- **Her gün:** ledger (5 CSV; §6.3 gereği özet üzerinden) + **yalnızca dünkü rapor** okunur. Tarihsel Öğrenimler bölümü
   dünkü rapordan devralınır ve günün kanıtıyla güncellenir.
 - **Ayın ilk iş günü:** tüm `reports/` arşivi baştan okunur (derin örüntü çıkarımı,
   öğrenimlerin sıfırdan doğrulanması). Diğer günler arşiv taraması yapılmaz (maliyet O(n²) büyüyordu).
@@ -487,7 +557,7 @@ ateşleyen **her** ön-kayıt bir kesimdi.
    öğrenimin n'i bu yolla şişmişti (7.4 n=40 → 27, 7.12 52 → 42, 7.28 37 → 33 isim; 7.9, 7.13,
    7.17, 7.21, 7.25'te tekrar sayımı). 11-02 derin incelemesi kuralı elle uygulamaya almıştı ama
    METHODOLOGY'ye yazılmadığı için iki hafta içinde aşındı. Mekanik denetimi yoktur (7.20).
-6. Ön-kayıt ve n eşiği **alfa iddiaları** içindir. Hesap hatası düzeltmesi (ör. §5.3 REEL
+6. Ön-kayıt ve n eşiği **alfa iddiaları** içindir. Hesap hatası düzeltmesi (ör. §4.5, §5.3 REEL
    tanımı) alfa iddiası değildir; ertelenmez, ayrı etiketlenip hemen uygulanır.
 
 ### 7.2 ZAMAN UFKU İLE TETİK UFKU UYUMU (v2)

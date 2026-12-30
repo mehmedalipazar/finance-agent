@@ -1,0 +1,5 @@
+ex_date,ticker,gross,source
+2026-09-16,BIMAS,2.50,"Yahoo chart events + Is Yatirim get_corporate_actions brut %250 (2. taksit); teyit 2026-12-30"
+2026-09-30,TUPRS,6.7469533,"Yahoo chart events 6,746953 + Is Yatirim get_corporate_actions brut %674,6953 (2. taksit); teyit 2026-12-30"
+2026-10-05,AEFES,0.16975,"Yahoo chart events + Is Yatirim get_corporate_actions brut %16,975; teyit 2026-12-30"
+2026-12-16,BIMAS,2.50,"Yahoo chart events + Is Yatirim get_corporate_actions brut %250 (3. taksit); teyit 2026-12-30"

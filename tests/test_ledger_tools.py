@@ -59,6 +59,7 @@ class Ledger:
                         (D[4], "CASH", 50, 30, "kesimden bosalan")]
         self.triggers = [(D[0], "AAA", "3 ardisik settled <85", "tam kesim", "active", ""),
                          (D[0], "BBB", "settled <46", "tam kesim", "fired", "D3")]
+        self.dividends = None  # None → dividends.csv YOK (temettü kaydı olmayan defter geçerlidir)
         self.flush()
 
     def flush(self):
@@ -71,6 +72,8 @@ class Ledger:
         dump("positions.csv", POS_COLS, [[p.get(c, "") for c in POS_COLS] for p in self.positions])
         dump("weights.csv", ["date", "ticker", "weight_pct", "delta_pp", "trigger"], self.weights)
         dump("triggers.csv", ["date_set", "scope", "condition", "action", "status", "notes"], self.triggers)
+        if self.dividends is not None:
+            dump("dividends.csv", L.DIV_COLS, self.dividends)
 
     def run(self, script, *args):
         p = subprocess.run([sys.executable, str(SCRIPTS / script), "--root", str(self.root), *args],
@@ -148,6 +151,51 @@ class ComputePerf(Base):
         rc, out = self.lg.run("compute_perf.py")
         self.assertEqual(rc, 0, out)
         self.assertIn("*Açık pozisyon yok.*", out)
+
+    def test_dividend_is_not_a_loss(self):
+        """§4.5: 09-16'da BIMAS 2,50 TL temettü dağıttı; defter ex-date düşüşünü KAYIP yazmıştı."""
+        self.lg.dividends = [(D[2], "AAA", 5, "iki kaynak")]
+        self.lg.flush()
+        rc, out = self.lg.run("compute_perf.py")
+        self.assertEqual(rc, 0, out)
+        row = next(l for l in out.splitlines() if l.startswith("| AAA"))
+        self.assertIn("+%12,00", row)  # giriş 100 → 107 + 5 temettü (temettüsüz +%7,00)
+        self.assertIn(f"**Temettü dahil (brüt, METHODOLOGY §4.5):** AAA {D[2]} 5,00 TL (+5,00pp)", out)
+
+    def test_no_dividend_record_means_unchanged_output(self):
+        rc, out = self.lg.run("compute_perf.py")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Temettü", out)
+        self.assertIn("| AAA | " + D[0] + " | 100,00 | 107,00 | +%7,00 |", out)
+
+    def test_dividend_is_earned_only_while_holding(self):
+        """Giriş kapanışta yapılır: ex-date'te açılan pozisyon o temettüyü ALMAZ. Çıkış SONRASI
+        temettü yalnızca 'tutsaydık' bacağına girer — yoksa kesim temettü kadar haksız doğru görünür."""
+        self.lg.dividends = [(D[0], "BBB", 1, "k"), (D[5], "BBB", 2, "k")]
+        self.lg.flush()
+        rc, out = self.lg.run("compute_perf.py")
+        self.assertEqual(rc, 0, out)
+        row = next(l for l in out.splitlines() if l.startswith("| BBB") and "pp" in l)
+        self.assertIn("−%10,00", row)   # realize 50 → 45: giriş günü temettüsü sayılmadı
+        self.assertIn("+%8,00", row)    # tutsaydık (52 + 2) / 50 (temettüsüz +%4,00)
+        self.assertIn("−18,00pp", row)
+        self.assertIn(f"çıkış SONRASI temettü (brüt, METHODOLOGY §4.5):** BBB {D[5]} 2,00 TL", out)
+
+    def test_model_portfolio_and_daily_series_collect_the_dividend(self):
+        """§E/§C: hisse ex-date'te temettü kadar düşer; temettü nakde girdiği için değer DEĞİŞMEZ."""
+        self.lg.prices = ([(d, "XU100", 100.0) for d in D[:3]]
+                          + [(D[0], "AAA", 100.0), (D[1], "AAA", 95.0), (D[2], "AAA", 95.0)])
+        self.lg.positions = self.lg.positions[:1]
+        self.lg.weights = [(d, t, w, dl, "x") for d, dl in ((D[0], 50), (D[1], 0), (D[2], 0))
+                           for t, w in (("AAA", 50), ("CASH", 50))]
+        self.lg.triggers = self.lg.triggers[:1]
+        self.lg.dividends = [(D[1], "AAA", 5, "k")]
+        self.lg.flush()
+        rc, out = self.lg.run("compute_perf.py")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("**1.000 TL → 1.000 TL**", out)  # temettüsüz 975 TL yazardı
+        self.assertIn("toplam 25,00 TL (1.000 TL başına)", out)
+        self.assertIn("portföy +%0,00 · XU100 +%0,00", out)
 
 
 class Validator(Base):
@@ -260,6 +308,54 @@ class Validator(Base):
         self._write_report("# Rapor\n\n" + perf.split("#### E)")[0])
         self.assertError("compute_perf §E satırı raporda AYNEN yok")
 
+    def test_hand_edited_table_cell_is_caught(self):
+        """Eski denetim yalnızca kalın özet satırlarına bakıyordu; tablo hücresi elle değiştirilebilirdi."""
+        self._todays_weights()
+        _, perf = self.lg.run("compute_perf.py")
+        row = next(l for l in perf.splitlines() if l.startswith("| AAA"))
+        self._write_report("# Rapor\n\n" + perf.replace(row, row.replace("+%7,00", "+%9,00")))
+        self.assertError("compute_perf §A tablosunun 1 satırı raporda AYNEN yok")
+
+    def test_half_pasted_watchlist_block_is_caught(self):
+        """09-21 raporu: İzleme başlığı yapıştırılmış, tablosu yapıştırılmamıştı."""
+        self.lg.positions.append(dict(ticker="CCC", sector="Z", entry_date=D[0], report_price=10,
+                                      entry_close=10, initial_target=15, status="watchlist"))
+        self.lg.prices += [(d, "CCC", 10.0 + i) for i, d in enumerate(D)]
+        self._todays_weights()
+        _, perf = self.lg.run("compute_perf.py")
+        self._write_report("# Rapor\n\n" + "\n".join(l for l in perf.splitlines() if not l.startswith("| CCC")))
+        self.assertError("compute_perf §İzleme tablosunun 1 satırı raporda AYNEN yok")
+
+    def test_dividend_row_must_be_sourced_positive_and_unique(self):
+        """§4.5: temettü kaydı getiriyi doğrudan değiştirir — kaynaksız/yinelenen satır HATA."""
+        self.lg.dividends = [(D[2], "AAA", 5, ""), (D[3], "AAA", 0, "k"),
+                             (D[4], "AAA", 1, "k"), (D[4], "AAA", 1, "k")]
+        self.lg.flush()
+        rc, out = self.validate()
+        self.assertEqual(rc, 1, out)
+        for needle in ("kaynak boş", "geçersiz ticker/tutar", "yinelenen satır"):
+            self.assertIn(needle, out)
+
+    def test_dividend_on_a_non_session_day_is_rejected(self):
+        """Seans olmayan ex-date'i günlük seri ve model portföy hiçbir gün göremez."""
+        self.lg.prices = [r for r in self.lg.prices if r[0] != D[5]]  # D[5] resmî tatil
+        self.lg.dividends = [(D[5], "AAA", 1, "k")]
+        self.lg.flush()
+        self.assertError("ex-date bir seans DEĞİL")
+
+    def test_gross_rate_percent_written_as_tl_is_rejected(self):
+        """İş Yatırım brüt ORAN verir: TUPRS %674,69533 = 6,7469533 TL. Oranı TL diye yazmak
+        getiriyi 100 kat şişirir."""
+        self.lg.dividends = [(D[2], "AAA", 674.69533, "k")]
+        self.lg.flush()
+        self.assertError("oran (%) TL diye yazılmış")
+
+    def test_valid_dividend_ledger_passes(self):
+        self.lg.dividends = [(D[2], "AAA", 5, "iki kaynak"), ("2026-09-30", "AAA", 1, "ilan edilmis gelecek ex-date")]
+        self.lg.flush()
+        rc, out = self.validate()
+        self.assertEqual(rc, 0, out)
+
     @unittest.skipUnless(shutil.which("git"), "git yok")
     def test_prompt_file_in_repo_is_blocked(self):
         """Yerel çalışma dosyaları (routine/) git'e girmemelidir."""
@@ -292,6 +388,18 @@ class Tracking(unittest.TestCase):
                dict(ticker="AAA", status="open", exit_date="")]
         trk = L.tracking(pos, days)
         self.assertEqual((trk["open"], trk["closed"]), (["AAA"], []))
+
+    def test_dividend_counts_only_inside_a_position_window(self):
+        """§4.5 hak ediş: giriş < ex_date ≤ bitiş; kapanmış isimde bitiş = çıkış + 60 seans."""
+        days = weekdays("2026-01-05", 70)
+        pos = [dict(ticker="AAA", status="open", entry_date=days[10], exit_date=""),
+               dict(ticker="BBB", status="closed", entry_date=days[0], exit_date=days[5])]
+        w = L.dividend_windows(pos, days)
+        self.assertFalse(L.dividend_relevant(w, "AAA", days[10]))  # giriş günü: kapanışta alındı
+        self.assertTrue(L.dividend_relevant(w, "AAA", days[11]))
+        self.assertTrue(L.dividend_relevant(w, "BBB", days[65]))   # "tutsaydık" penceresinin son günü
+        self.assertFalse(L.dividend_relevant(w, "BBB", days[66]))
+        self.assertFalse(L.dividend_relevant(w, "CCC", days[20]))  # defterde olmayan isim
 
     def test_todays_close_is_not_settled_before_1815_trt(self):
         mon_morning = datetime(2026, 9, 21, 10, 30, tzinfo=L.TRT)
@@ -343,6 +451,17 @@ class Brief(Base):
         self.assertIn("BBB (çıkış " + D[3], out)
         self.assertIn("3 ardisik settled <85", out)
         self.assertNotIn("settled <46", out)  # fired tetik özette yer kaplamaz
+
+    def test_brief_surfaces_dividends_so_price_thresholds_get_shifted(self):
+        """09-16: BIMAS stop 405'e 0,50 TL kalmıştı; o gün 2,50 TL temettünün ex-date'iydi."""
+        self.lg.dividends = [(D[6], "AAA", 2, "k"), ("2026-09-30", "AAA", 6.7469533, "k"),
+                             (D[6], "ZZZ", 9, "izlenmeyen isim")]
+        self.lg.flush()
+        rc, out = self.lg.run("ledger_brief.py")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("YAKLAŞAN ex-date: **AAA 2026-09-30** brüt 6,75 TL", out)
+        self.assertIn(f"**AAA {D[6]}** brüt 2,00 TL (1 seans önce)", out)
+        self.assertNotIn("ZZZ", out)
 
 
 if __name__ == "__main__":

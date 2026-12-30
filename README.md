@@ -10,7 +10,7 @@ performansını **XU100'e göre (alfa)** ölçer. İnsan müdahalesi yoktur; rut
 ## Nasıl çalışır
 
 1. **Veri** — borsa-mcp üzerinden kesinleşmiş kapanışlar, temel veriler ve teknik göstergeler çekilir.
-2. **Defter** — fiyatlar, pozisyonlar, ağırlıklar ve izleme tetikleri `data/` altındaki dört CSV'de tutulur.
+2. **Defter** — fiyatlar, pozisyonlar, ağırlıklar, izleme tetikleri ve temettüler `data/` altındaki beş CSV'de tutulur.
 3. **Ölçüm** — getiri ve alfa, model tarafından değil `scripts/compute_perf.py` tarafından deterministik hesaplanır; çıktı rapora aynen girer.
 4. **Denetim** — `scripts/validate_ledger.py` defter kurallarını commit'ten önce, GitHub Actions ise her push'ta denetler. Hata varsa commit edilmez.
 5. **Rapor** — `reports/YYYY-MM-DD-bist100.md`.
@@ -33,15 +33,16 @@ Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md) · v1 rapor arşivi:
 | Paranın karşılığı | Elle, bir kez hesaplandı | 1.000 TL model portföyü her gün hesaplanır |
 | Kanıt standardı | Ölçülemeyen vaka kuralın lehine sayılıyordu | Simetrik: ölçülemeyen vaka sayılmaz |
 | Stop tetikleri | 6–24 aylık tez, tek seanslık tetik | Tetik ufku tez ufkuyla uyumlu; günde en fazla 3 yeni tetik |
-| Kurallar | Yalnızca metin | Mekanik denetim + 35 test + CI |
+| Kurallar | Yalnızca metin | Mekanik denetim + 47 test + CI |
+| Temettü | Ex-date düşüşü kayıp sayılıyordu | Getiri temettü dahil; fiyat eşikleri ex-date'te kaydırılır |
 | Günlük okuma yükü | ~390 KB CSV | ~25 KB özet (`ledger_brief.py`), %94 azalma |
-| Veri kesintisi | Defter donuyordu | İkinci kanal (`fetch_closes.py`); defter bağımsız kaynakla 660/660 doğrulandı |
+| Veri kesintisi | Defter donuyordu | İkinci kanal (`fetch_closes.py`); defter aynı birincil kaynağın ikinci kanalıyla 660/660 doğrulandı |
 
 ## Repo yapısı
 
 ```
 reports/      Günlük raporlar (v2)
-data/         Defter: prices · positions · weights · triggers (CSV)
+data/         Defter: prices · positions · weights · triggers · dividends (CSV)
 scripts/      compute_perf · ledger_brief · validate_ledger · fetch_closes · growth_leg
 tests/        Script testleri
 docs/         v1 kök neden analizi
@@ -56,7 +57,8 @@ Yalnızca Python 3 standart kütüphanesi gerekir.
 python3 scripts/compute_perf.py              # performans: açık · realize · manşet · kesim maliyeti · model portföy
 python3 scripts/ledger_brief.py              # günün defter özeti
 python3 scripts/validate_ledger.py           # defter kuralları (HATA = 0 olmalı)
-python3 scripts/fetch_closes.py --verify 10  # son 10 seansı bağımsız kaynakla karşılaştır
+python3 scripts/fetch_closes.py --verify 10  # son 10 seansı ikinci kanalla karşılaştır
+python3 scripts/fetch_closes.py --dividends  # temettü kayıtlarını ikinci kanalla karşılaştır
 python3 scripts/growth_leg.py --help         # büyüme bacağı kararı (METHODOLOGY §5.3)
 python3 -m unittest discover -s tests        # testler
 ```
