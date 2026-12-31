@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — script testleri (yalnızca stdlib; `python3 -m unittest discover -s tests`).
+finance-agent — script testleri (yalnızca stdlib; `python3 -m unittest discover -s tests`).
 
-Her test, 2026-09-21 incelemesinde bulunan somut bir hatayı ya da v1 kök sebebini kilitler:
+Her test, 2026-09-21 incelemesinde bulunan somut bir hatayı kilitler:
 sentetik bir defter kurulur, script `--root` ile o deftere karşı çalıştırılır.
 """
 import csv
@@ -95,7 +95,7 @@ class Base(unittest.TestCase):
 
 class ComputePerf(Base):
     def test_headline_counts_closed_positions(self):
-        """v1 hatası: manşet yalnızca açık pozisyonları sayıyordu."""
+        """§4: manşet açık + kapanmış tüm pozisyonları sayar."""
         rc, out = self.lg.run("compute_perf.py")
         self.assertEqual(rc, 0, out)
         self.assertIn("**Alınmış tüm pozisyonlar (2):**", out)
@@ -110,7 +110,7 @@ class ComputePerf(Base):
         self.assertNotIn("ihlali, VERİ EKSİĞİ", out)
 
     def test_untracked_cut_is_a_violation(self):
-        """v1 kök sebebi: çıkan ismin fiyatı defterden düşerse kesim ölçülemez → ihlal."""
+        """§6.2: çıkan ismin fiyatı defterden düşerse kesim ölçülemez → ihlal."""
         self.lg.prices = [r for r in self.lg.prices if not (r[1] == "BBB" and r[0] > D[3])]
         self.lg.flush()
         rc, out = self.lg.run("compute_perf.py")
@@ -221,7 +221,7 @@ class Validator(Base):
         self.assertEqual(rc, 1, out)
         self.assertTrue("gelecek tarih" in out or "hafta sonu" in out, out)
 
-    def test_dropped_exited_name_is_the_v1_root_cause(self):
+    def test_dropped_exited_name_is_an_error(self):
         """§6.2: kapanmış isim 60 seans izlenir; delik = HATA."""
         self.lg.prices = [r for r in self.lg.prices if not (r[1] == "BBB" and r[0] > D[4])]
         self.lg.flush()
@@ -249,13 +249,13 @@ class Validator(Base):
         self.assertError("AÇIK değil")
 
     def test_stale_active_trigger_on_closed_name(self):
-        """v1'de 20 bayat tetik 'active' kalmıştı."""
+        """§6 adım 5: kapanmış ismin tetiği 'active' kalamaz."""
         self.lg.triggers.append((D[1], "BBB", "settled >55", "geri al", "active", ""))
         self.lg.flush()
         self.assertError("pozisyonu KAPALI ama tetik hâlâ 'active'")
 
     def test_trigger_budget(self):
-        """KURAL 9(c): günde en fazla 3 yeni tetik (v1: Eylül'de 106)."""
+        """KURAL 9(c): günde en fazla 3 yeni tetik."""
         self.lg.triggers += [("2026-09-22", "AAA", f"kosul {i}", "aksiyon", "active", "") for i in range(4)]
         self.lg.flush()
         self.assertError("4 yeni tetik açılmış")

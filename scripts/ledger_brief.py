@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — günlük LEDGER ÖZETİ (METHODOLOGY §6.3).
+finance-agent — günlük LEDGER ÖZETİ (METHODOLOGY §6.3).
 
 Neden var: weights.csv + triggers.csv 2026-09-21'de ~390 KB'a ulaştı (tetik gerekçesi
 metni Haziran'da ort. 25 karakterken Eylül'de 717) ve rutin her gün tamamını okuyordu.
@@ -35,7 +35,7 @@ def fnum(x, nd=2):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="finance-agent v2 günlük ledger özeti")
+    ap = argparse.ArgumentParser(description="finance-agent günlük ledger özeti")
     ap.add_argument("--root", default=None)
     args = ap.parse_args()
     root = Path(args.root).resolve() if args.root else L.ROOT

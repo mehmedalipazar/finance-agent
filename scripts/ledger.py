@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — ledger ortak yardımcıları (ledger_brief / validate_ledger / fetch_closes).
+finance-agent — ledger ortak yardımcıları (ledger_brief / validate_ledger / fetch_closes).
 
 compute_perf.py bilerek BAĞIMSIZDIR (otoriter hesap tek dosyada, bağımlılıksız kalır);
 buradaki mantık yalnızca defterin OKUNMASI ve DENETLENMESİ içindir.
@@ -27,7 +27,7 @@ TEXT_CAPS = {
     ("positions.csv", "exit_reason"): 400,
     ("dividends.csv", "source"): 200,
 }
-TRIGGER_BUDGET_FROM = "2026-09-18"   # KURAL 9(c) v2 ile başladı
+TRIGGER_BUDGET_FROM = "2026-09-18"   # KURAL 9(c) bu tarihte başladı
 TRIGGER_BUDGET = 3
 DIV_COLS = ["ex_date", "ticker", "gross", "source"]   # METHODOLOGY §4.5
 DIV_RECENT_SESSIONS = 20             # ex-date sonrası ema20 kıyasının yanlı kaldığı pencere

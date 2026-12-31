@@ -15,37 +15,27 @@ performansını **XU100'e göre (alfa)** ölçer. İnsan müdahalesi yoktur; rut
 4. **Denetim** — `scripts/validate_ledger.py` defter kurallarını commit'ten önce, GitHub Actions ise her push'ta denetler. Hata varsa commit edilmez.
 5. **Rapor** — `reports/YYYY-MM-DD-bist100.md`.
 
-## v2 neden var
+## Temel özellikler
 
-v1 üç ay çalıştı (66 rapor) ve ölçüldü: raporlar birebir izlenseydi 1.000 TL **910 TL** olurdu;
-ilk portföye hiç dokunulmasaydı **1.047 TL**. Manşet metrik bunu göstermiyordu, çünkü yalnızca
-açık pozisyonları sayıyordu. Kök sebep: satılan hissenin fiyatı defterden düşüyor, dolayısıyla
-"stop kuralı işe yarıyor" iddiası hiçbir zaman sınanamıyordu. Eksik fiyatlar geriye dönük
-tamamlandığında 9 kesimin 8'inin alfa kaybettirdiği görüldü.
-Ayrıntı: [`docs/ROOT-CAUSE-v1.md`](docs/ROOT-CAUSE-v1.md)
-
-## İyileştirmeler
-
-| Alan | v1 | v2 |
-|---|---|---|
-| Satılan hisse | Fiyatı izlenmiyordu | 60 seans izlenir; her kesimin maliyeti ölçülür |
-| Manşet metrik | Yalnızca açık pozisyonlar | Açık + kapanmış tüm pozisyonlar |
-| Paranın karşılığı | Elle, bir kez hesaplandı | 1.000 TL model portföyü her gün hesaplanır |
-| Kanıt standardı | Ölçülemeyen vaka kuralın lehine sayılıyordu | Simetrik: ölçülemeyen vaka sayılmaz |
-| Stop tetikleri | 6–24 aylık tez, tek seanslık tetik | Tetik ufku tez ufkuyla uyumlu; günde en fazla 3 yeni tetik |
-| Kurallar | Yalnızca metin | Mekanik denetim + 47 test + CI |
-| Temettü | Ex-date düşüşü kayıp sayılıyordu | Getiri temettü dahil; fiyat eşikleri ex-date'te kaydırılır |
-| Günlük okuma yükü | ~390 KB CSV | ~25 KB özet (`ledger_brief.py`), %94 azalma |
-| Veri kesintisi | Defter donuyordu | İkinci kanal (`fetch_closes.py`); defter aynı birincil kaynağın ikinci kanalıyla 660/660 doğrulandı |
+| Alan | Uygulama |
+|---|---|
+| Satılan hisse | 60 seans izlenir; her kesimin maliyeti ölçülür |
+| Manşet metrik | Açık + kapanmış tüm pozisyonlar |
+| Paranın karşılığı | 1.000 TL model portföyü her gün hesaplanır |
+| Kanıt standardı | Simetrik: ölçülemeyen vaka sayılmaz |
+| Stop tetikleri | Tetik ufku tez ufkuyla uyumlu; günde en fazla 3 yeni tetik |
+| Kurallar | Mekanik denetim + 47 test + CI |
+| Temettü | Getiri temettü dahil; fiyat eşikleri ex-date'te kaydırılır |
+| Günlük okuma | CSV'lerin tamamı yerine ~25 KB özet (`ledger_brief.py`) |
+| Veri kesintisi | İkinci kanal (`fetch_closes.py`); defter aynı birincil kaynağın ikinci kanalıyla 660/660 doğrulandı |
 
 ## Repo yapısı
 
 ```
-reports/      Günlük raporlar (v2)
+reports/      Günlük raporlar
 data/         Defter: prices · positions · weights · triggers · dividends (CSV)
 scripts/      compute_perf · ledger_brief · validate_ledger · fetch_closes · growth_leg
 tests/        Script testleri
-docs/         v1 kök neden analizi
 METHODOLOGY.md   Tek otoriter metodoloji
 ```
 
@@ -69,5 +59,4 @@ Yöntemin tamamı: [METHODOLOGY.md](METHODOLOGY.md)
 ---
 
 **Yatırım tavsiyesi değildir.** Veriler kamuya açık kaynaklardan derlenmiştir ve hata
-içerebilir; geçmiş performans geleceği garanti etmez. v1 ölçümü, sistemin ilk üç ayda
-endeksin altında kaldığını göstermiştir.
+içerebilir; geçmiş performans geleceği garanti etmez.

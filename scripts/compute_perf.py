@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — deterministik performans/alfa hesabı.
+finance-agent — deterministik performans/alfa hesabı.
 
-v1'e göre DÖRT DÜZELTME (gerekçeleri METHODOLOGY.md §4):
-  1. PROGRAM SİCİLİ: manşet metrik artık açık + KAPANMIŞ tüm pozisyonları kapsar.
-     v1 yalnızca açık pozisyonları topluyordu; kapanmış 9 pozisyon hiçbir yerde
-     toplanmıyordu ve manşet alfa gerçek portföyü temsil etmiyordu.
-  2. SURVIVORSHIP BIAS: günlük seri artık O GÜN FİİLEN AÇIK olan pozisyonlardan
-     kurulur. v1 seriyi "bugün hâlâ açık olan" isimlerle geriye doğru kuruyordu;
-     bu 2026-07-20'de portföyü tek isimle (GARAN) temsil edip −%11,34 / −8,43pp
+TEMEL KARARLAR (gerekçeleri METHODOLOGY.md §4):
+  1. PROGRAM SİCİLİ: manşet metrik açık + KAPANMIŞ tüm pozisyonları kapsar.
+     Yalnızca açık pozisyonları toplamak sicili hayatta kalanlarla ölçmektir.
+  2. SURVIVORSHIP BIAS: günlük seri O GÜN FİİLEN AÇIK olan pozisyonlardan
+     kurulur. Seriyi "bugün hâlâ açık olan" isimlerle geriye doğru kurmak
+     2026-07-20'de portföyü tek isimle (GARAN) temsil edip −%11,34 / −8,43pp
      gibi hiç yaşanmamış bir dip üretiyordu (gerçek: −%0,21 / +2,61pp).
   3. KESİM MALİYETİ ÖLÇÜMÜ: her kapanmış pozisyon için "tutsaydık ne olurdu"
-     hesaplanır. Bu, stop disiplinini ÇÜRÜTEBİLİR kanıt üretir — v1'de bu veri
-     defterden siliniyordu (çıkan ismin fiyatı izlenmiyordu), dolayısıyla
-     "stop disiplini çalışıyor" iddiası yapısal olarak yanlışlanamazdı.
+     hesaplanır. Bu, stop disiplinini ÇÜRÜTEBİLİR kanıt üretir — çıkan
+     ismin fiyatı izlenmezse "stop disiplini çalışıyor" iddiası yapısal olarak
+     yanlışlanamaz.
   4. Açık pozisyon yokken çökmez; kapanmış ile izleme (watchlist) ayrı etiketlenir.
 
 2026-09-21 düzeltmeleri (METHODOLOGY §4.2 / §4.3):
@@ -27,8 +26,7 @@ v1'e göre DÖRT DÜZELTME (gerekçeleri METHODOLOGY.md §4):
      seans geçtiği hâlde fiyatın izlenmemiş olmasıdır. Eski sürüm ikisini de
      "ihlal" diye raporluyordu.
   7. MODEL PORTFÖY (§E): weights.csv'de ilan edilen ağırlıklar (nakit dahil)
-     birebir izlenseydi 1.000 TL ne olurdu. v1 kök neden analizinin elle yapılan
-     ölçümü (1.000 → 910 TL) artık her gün deterministik üretilir.
+     birebir izlenseydi 1.000 TL ne olurdu.
   8. TEMETTÜ (METHODOLOGY §4.5): ex-date'teki fiyat düşüşü kayıp DEĞİLDİR. Hak edilen
      brüt temettü (giriş < ex_date ≤ bitiş) getiriye eklenir; günlük seride ex-date
      getirisine, model portföyde nakde girer. 09-16'da BIMAS 2,50 TL temettü dağıttığı
@@ -138,7 +136,7 @@ def div_list(items):
 def model_portfolio(prices, bench, all_dates, weight_rows, warnings, divs=None):
     """weights.csv'de ilan edilen ağırlıklar birebir izlenseydi (METHODOLOGY §4.3).
 
-    Konvansiyon (v1 kök neden analizindeki "Senaryo B" ile aynı):
+    Konvansiyon:
       - İnfaz = rapor gününün kesinleşmiş kapanışı.
       - YALNIZCA ilan edilen ağırlık DEĞİŞTİĞİNDE işlem yapılır; Δ=0 yazan günde
         pozisyon sürüklenir (raporu izleyen kimse "değişmedi" gününde yeniden
@@ -224,7 +222,7 @@ def model_portfolio(prices, bench, all_dates, weight_rows, warnings, divs=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="finance-agent v2 performans/alfa hesabı")
+    ap = argparse.ArgumentParser(description="finance-agent performans/alfa hesabı")
     ap.add_argument("--root", default=None, help="repo kökü (varsayılan: bu script'in bir üstü)")
     args = ap.parse_args()
     root = Path(args.root).resolve() if args.root else ROOT
@@ -426,7 +424,7 @@ def main():
               f"alfa, endeksin temettü verimi kadar yukarı yanlıdır")
     print()
 
-    # D) KESİM MALİYETİ — v2'nin yeni bölümü
+    # D) KESİM MALİYETİ
     print("#### D) KESİM MALİYETİ ÖLÇÜMÜ (METHODOLOGY §4.2)")
     print()
     print("*Her kesim için: realize alfa vs bugüne kadar TUTSAYDIK alfa. "

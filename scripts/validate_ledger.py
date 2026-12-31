@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — ledger DOĞRULAYICI (METHODOLOGY §6.4).
+finance-agent — ledger DOĞRULAYICI (METHODOLOGY §6.4).
 
-Neden var: v1'in kök sebebi, kuralların yalnızca METİN olarak var olmasıydı — defter
-kendi kurallarına karşı hiçbir zaman MEKANİK olarak denetlenmedi. Bu script, sayıyla
-ifade edilebilen her kuralı commit'ten ÖNCE denetler. HATA varsa çıkış kodu 1'dir ve
+Neden var: yalnızca METİN olarak var olan bir kuralın ihlali aylar sonra, elle yapılan
+bir incelemede bulunur. Bu script, sayıyla ifade edilebilen her kuralı commit'ten ÖNCE
+MEKANİK olarak denetler. HATA varsa çıkış kodu 1'dir ve
 rutin commit ETMEZ; nedeni düzeltir.
 
 Denetlenenler:
@@ -196,7 +196,7 @@ def check_positions(root, rep, prices, bench_dates):
 
 
 def check_coverage(rep, prices, positions, bench_dates):
-    """METHODOLOGY §6.2 — v1'in kök sebebi: izlenen isimde delik OLAMAZ."""
+    """METHODOLOGY §6.2 — izlenen isimde delik OLAMAZ."""
     if not bench_dates:
         return
     as_of = bench_dates[-1]
@@ -282,7 +282,7 @@ def check_triggers(root, rep, positions):
             active += 1
             if sc in gone:
                 rep.err(f"triggers.csv L{i}: {sc} pozisyonu KAPALI ama tetik hâlâ 'active' — aynı rutinde "
-                        f"expire edilmeli (v1'de 20 bayat tetik birikmişti).")
+                        f"expire edilmeli (METHODOLOGY §6 adım 5).")
         per_day[d] = per_day.get(d, 0) + 1
     for d, n in sorted(per_day.items()):
         if d >= L.TRIGGER_BUDGET_FROM and n > L.TRIGGER_BUDGET:
@@ -417,7 +417,7 @@ def check_privacy(root, rep):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="finance-agent v2 ledger doğrulayıcı")
+    ap = argparse.ArgumentParser(description="finance-agent ledger doğrulayıcı")
     ap.add_argument("--root", default=None)
     ap.add_argument("--no-report", action="store_true", help="rapor ↔ compute_perf denetimini atla")
     ap.add_argument("--no-git", action="store_true", help="gizlilik (git ls-files) denetimini atla")

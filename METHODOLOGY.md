@@ -1,11 +1,4 @@
-# Metodoloji — BIST100 Günlük Rapor Sistemi (v2)
-
-> **v2 nedir:** v1 (16 Haz – 17 Eyl 2026, 66 rapor) ölçüldü ve üç aylık aktif yönetimin
-> kuruluş portföyüne dokunmamaya göre **13,7 puan sermaye kaybettirdiği** bulundu
-> (1.000 TL → 910 TL; dokunulmasaydı 1.047 TL). Kök sebep tek bir mekanizmaydı:
-> **kesilen ismin fiyatı defterden düşüyordu**, dolayısıyla "stop disiplini çalışıyor"
-> iddiasını çürütecek veri yapısal olarak üretilemiyordu. §4.2, §6.2 ve §7 bunu kapatır.
-> Tam kök-neden analizi: `docs/ROOT-CAUSE-v1.md`. v1 raporları bu repoda tutulmaz (§8).
+# Metodoloji — BIST100 Günlük Rapor Sistemi
 
 Bu belge, günlük raporların ve performans defterinin (ledger) tek otoriter metodoloji kaynağıdır.
 Günlük raporlar buradaki kurallara uyar; kurallar değişecekse ÖNCE bu dosya güncellenir.
@@ -58,16 +51,13 @@ doğrudan `main`'e push eder.
 
 - **Alfa = hisse getirisi − aynı dönem XU100 getirisi** (iki bacak da settled close).
   Mutlak getiri tek başına asla sunulmaz (KURAL 6).
-- **MANŞET METRİK = PROGRAM SİCİLİ (v2'de değişti):** açık **ve kapanmış** tüm
+- **MANŞET METRİK = PROGRAM SİCİLİ:** açık **ve kapanmış** tüm
   pozisyonların eşit-ağırlık ortalaması. XU100 bacağı isim bazında kendi giriş tarihinden
   bileşiklenir. (`weights.csv`'deki örnek ağırlıklar anlatı katmanıdır.)
-  **Gerekçe:** v1'de manşet yalnızca AÇIK pozisyonları kapsıyordu. 17 Eylül'de bu
-  **+%4,01** gösterirken 9 kapanmış pozisyonun ortalaması **−2,80 puan**dı ve hiçbir yerde
-  toplanmıyordu; gerçek portföy ise −%9 idi. Kapanmış pozisyonu manşetten dışlamak,
-  sicili hayatta kalanlarla ölçmektir.
+  **Gerekçe:** kapanmış pozisyonu manşetten dışlamak, sicili hayatta kalanlarla ölçmektir.
 - **İKİNCİ MANŞET — zaman-ağırlıklı seri:** günlük eşit-ağırlık getiri zinciri, her gün
-  **o gün fiilen açık olan** pozisyonlarla kurulur. v1 seriyi "bugün hâlâ açık olan"
-  isimlerle geriye doğru kuruyordu; 2026-07-20'de bu, portföyü tek isimle (GARAN) temsil
+  **o gün fiilen açık olan** pozisyonlarla kurulur. Seriyi "bugün hâlâ açık olan"
+  isimlerle geriye doğru kurmak yanıltır: 2026-07-20'de bu, portföyü tek isimle (GARAN) temsil
   edip **−%11,34 / −8,43pp** yazıyordu — o gün 5 isim vardı ve gerçek okuma
   **−%0,21 / +2,61pp** idi. Maks. rölatif düşüş de bu seriden gelir.
 - **Kapanmış pozisyonlarda İKİ bacak da `exit_date`'te dondurulur** (2026-08-27'de
@@ -82,7 +72,7 @@ doğrudan `main`'e push eder.
   (`positions.csv.report_price`); resmi seri giriş gününün kesinleşmiş kapanışını
   (`entry_close`) kullanır. Eski raporlardaki alfalarla ±0,5 puan fark bundandır.
 
-### 4.2 KESİM MALİYETİ ÖLÇÜMÜ (v2 — ZORUNLU, çürütücü kanıt üretir)
+### 4.2 KESİM MALİYETİ ÖLÇÜMÜ (ZORUNLU, çürütücü kanıt üretir)
 
 Kapanan **her** pozisyon için `compute_perf.py` şunu hesaplar ve rapora yazar:
 
@@ -105,15 +95,9 @@ sahte bir "tutsaydık alfa" üretecekti (ilk vaka Ekim sonunda oluşacaktı; olu
 Eski kod ikisini de "§6.2 ihlali" diye raporluyordu; 09-21'de VAKBN (çıkış = as-of) için
 sahte alarm üretti.
 
-**Bu bölümün varlık sebebi:** v1'de stop disiplini **yanlışlanamaz** bir iddiaydı.
-Doğrulayan kanıt her kesimde otomatik birikiyordu (n=8 → "KANIT"), çürüten kanıt ise
-hiç birikemiyordu çünkü çıkan ismin fiyatı `prices.csv`'den düşüyordu — 9 kesimin
-**6'sı ölçülemez** durumdaydı. Kural, kendisini çürütecek veriyi silen bir defterle
-birlikte çalışıyordu.
-
-v2 backfill'i sonrası 9 kesimin 9'u ölçüldü: **net −74,70 puan, doğru kesim 1/9**
-(TUPRS tek başına −53,52 puan). Yani v1'in "KANIT n=8" ilan ettiği kural, ölçülebilir
-hâle gelir gelmez **tersine** çıktı.
+**Bu bölümün varlık sebebi:** çıkan ismin fiyatı izlenmezse kesim kuralı **yanlışlanamaz**
+bir iddia olur. Doğrulayan kanıt her kesimde otomatik birikir, çürüten kanıt ise hiç
+birikemez; kural, kendisini çürütecek veriyi silen bir defterle birlikte çalışır.
 
 **Bağlayıcı sonuç:** bir kesim kuralı, kesim maliyeti bölümünde **net pozitif** olmadan
 "çalışıyor" ilan EDİLEMEZ. Tetiğin ateşlemiş olması kuralın doğruluğu değildir.
@@ -121,9 +105,8 @@ hâle gelir gelmez **tersine** çıktı.
 ### 4.3 MODEL PORTFÖY — 1.000 TL testi (2026-09-21 — `compute_perf.py` §E)
 
 §C eşit ağırlıkla **isim seçimini** ölçer. Ama sermayeyi belirleyen yalnızca isim değildir:
-ağırlık, nakit payı ve zamanlama da belirler. v1 kök neden analizinin en önemli sayısı
-(1.000 TL → 910 TL) **elle, bir kez** hesaplanmıştı ve hiçbir rapor onu üretmiyordu. §E bu
-ölçümü her gün deterministik üretir:
+ağırlık, nakit payı ve zamanlama da belirler. §E paranın karşılığını her gün
+deterministik üretir:
 
 - `weights.csv`'de ilan edilen ağırlıklar (nakit dahil) birebir izlenir;
 - **infaz = rapor gününün kesinleşmiş kapanışı** (rapor 10:30'da yayınlanır, kapanış ondan sonradır);
@@ -133,8 +116,8 @@ ağırlık, nakit payı ve zamanlama da belirler. v1 kök neden analizinin en ö
   arası +%15,8), işlem maliyeti yok (sonucu olduğundan İYİ gösterir);
 - yanında **ağırlık devri** (nakit hariç Σ|Δ|) yazılır — KURAL 9 whipsaw'ının sayısal ölçüsü.
 
-**Doğrulama:** motor v1 defterinde kök neden analizinin sayısını **kuruşu kuruşuna** üretir
-(909,92 TL, 2026-09-16). v2 defterinde aynı tarih **906,67 TL**'dir; fark, aşağıdaki bulgudur.
+**Doğrulama:** motor, düzeltme öncesi defterde elle hesaplanan sayıyı **kuruşu kuruşuna** üretir
+(909,92 TL, 2026-09-16). 2026-09-21 defterinde aynı tarih **906,67 TL**'dir; fark, aşağıdaki bulgudur.
 
 **Bulgu — çıkışlar infaz edilemeyen fiyata demirli.** `positions.csv` bir kesimi, tetiği
 ateşleyen **önceki** kesinleşmiş kapanışa yazar (ör. TCELL 07-24 → 103,70). Ama o kapanış
@@ -337,7 +320,7 @@ kuralın aynısıdır; hiçbir vakanın sonucuna bakılarak seçilmemiştir ve y
 **elenen** isimler `triggers.csv`'de kaydedilir ve 60 seans boyunca izlenir. Elenen isimlerin
 eşit-ağırlık alfası, aynı dönemde **alınan** isimlerin alfasını **aşarsa**, kural yanlışlanmış
 sayılır ve METHODOLOGY'den geri alınır. Kuralın "çalıştığı", elediği isim sayısıyla DEĞİL,
-yalnızca bu ölçümle ilan edilebilir — v1'in stop disiplininde yaptığı hatanın tekrarı yasaktır.
+yalnızca bu ölçümle ilan edilebilir (§7.1).
 
 ### 5.4 DEĞER BACAĞININ "VEYA" KOLU: EV/FAVÖK EŞİĞİ (2026-09-23)
 
@@ -345,7 +328,7 @@ yalnızca bu ölçümle ilan edilebilir — v1'in stop disiplininde yaptığı h
 *"F/K sektör medyanının altında **VEYA** net borç/FAVÖK < 2 (EV/FAVÖK ikamesi)"* diye yazıyor.
 Ama **EV/FAVÖK kolunun eşiği hiçbir yerde tanımlı değildi** (L81, 2026-08-25). Sonuç ölçüldü:
 BIMAS **beş ardışık rapor gününde** yalnızca F/K kolundan elendi; EV/FAVÖK kolundan **geçmesi de
-reddedilmesi de imkânsızdı** — kol yapısal olarak **asla açılmayan** bir kapıydı. Bu, ROOT-CAUSE §3'ün
+reddedilmesi de imkânsızdı** — kol yapısal olarak **asla açılmayan** bir kapıydı. Bu, §7.1'in
 "tek yönlü cırcır"ının değer bacağındaki ikizidir: bir "VEYA" kolu ölçülemiyorsa, disjonksiyon
 fiilen tek bacaklıdır (7.15 öğrenimindeki "en kolay sağlanan bacak fiilen tek bacaktır" yapısının aynadaki hâli).
 
@@ -373,8 +356,7 @@ fiilen tek bacaklıdır (7.15 öğrenimindeki "en kolay sağlanan bacak fiilen t
   EV/FAVÖK **3,2** < ex-target medyan **7,7** (n=9) → kol ii geçti.
 
 Bir kolun ilk gününde hem bir ismi elemesi hem bir ismi içeri alması, kolun **tek yönlü
-olmadığının** doğrudan kanıtıdır. v1'in kural yazma kusuru buydu: yazılan her kural yalnızca
-**eleyebiliyordu**.
+olmadığının** doğrudan kanıtıdır. Yalnızca **eleyebilen** bir kural, §7.1'in tek yönlü cırcırıdır.
 
 **ÇÜRÜTME TESTİ (KURAL 10).** Yalnızca **kol (ii) sayesinde** listeye giren isimler
 `triggers.csv`'de işaretlenir ve 60 seans izlenir. Bu kohortun eşit-ağırlık alfası, aynı dönemde
@@ -404,19 +386,14 @@ geri alınır. Kolun "çalıştığı", kaç ismi içeri aldığıyla DEĞİL, y
    çıktısı, 3–5. adımlar defteri değiştirdiyse BAYATTIR.
 7. `python3 scripts/validate_ledger.py` → **HATA = 0 olmadan commit edilmez** (§6.4).
 
-### 6.2 ÇIKAN İSİM İZLENMEYE DEVAM EDER (v2 — KÖK SEBEP DÜZELTMESİ)
+### 6.2 ÇIKAN İSİM İZLENMEYE DEVAM EDER
 
 Bir pozisyon kapandığında ticker `prices.csv` backfill listesinden **ÇIKARILMAZ**.
 Kesim tarihinden itibaren **en az 60 işlem günü** boyunca günlük kapanışı çekilmeye
 devam eder; ancak bu süre dolduktan sonra listeden düşürülebilir.
 
-**Gerekçe (ölçülmüş):** v1 §6.1 backfill'i "open + watchlist" ile sınırlıydı. Bu tek
-satır, 9 kesimin 6'sını kalıcı olarak ölçülemez yaptı (FROTO, TCELL, AEFES, CCOLA,
-ANSGR, ENJSA) ve §4.2'deki çürütücü kanıtın **n≥4 eşiğine hiçbir zaman ulaşamamasına**
-sebep oldu. Sistem 2026-09-01'de kök sebebi kendisi teşhis etti
-(*"Portföy alfa yörüngesi TUPRS'un kesimini birebir izliyor"*), ama kendi kanıt
-standardı gereği **"n=3 → HİPOTEZ, üç vaka örüntü değildir"** diye rafa kaldırdı ve
-davranış değişmedi. n asla 4 olamazdı, çünkü veriyi defterin kendisi siliyordu.
+**Gerekçe:** çıkan ismin fiyatı defterden düşerse o kesim kalıcı olarak ölçülemez ve
+§4.2'deki çürütücü kanıt hiçbir zaman birikemez — veriyi defterin kendisi siler.
 
 **İhlal testi:** `compute_perf.py` §D'de **⚠ "ölçülemedi"** veya **⚠ "izleme … kesilmiş"**
 satırı varsa bu kural ihlal edilmiştir ve rapor bunu DÜRÜSTLÜK bölümünde açıkça yazar.
@@ -446,19 +423,18 @@ atfı girer. Tavanı aşan satır `validate_ledger.py`'de HATA'dır.
 
 ### 6.4 MEKANİK DOĞRULAMA — `validate_ledger.py` (2026-09-21)
 
-v1'in kök sebebi, kuralların yalnızca **metin** olarak var olmasıydı: defter kendi
-kurallarına karşı hiçbir zaman mekanik olarak denetlenmedi, ihlaller aylar sonra elle
-yapılan bir incelemede bulundu. Sayıyla ifade edilebilen her kural artık commit'ten ÖNCE
+Yalnızca **metin** olarak var olan bir kuralın ihlali aylar sonra, elle yapılan bir
+incelemede bulunur. Bu yüzden sayıyla ifade edilebilen her kural commit'ten ÖNCE mekanik olarak
 denetlenir; **HATA varsa çıkış kodu 1'dir ve commit edilmez.**
 
 | Denetim | Kaynak kural |
 |---|---|
 | `prices.csv`: yinelenen satır, hafta sonu/gelecek tarih, **18:15 TRT'den önce yazılmış bugünün kapanışı** | §3.2 (intraday deftere girmez) |
 | ATOMİK SEANS: XU100'de olmayan tarihte hisse satırı | §6 adım 1 |
-| İzleme penceresinde eksik seans (açık / izleme / kapanmış <60 seans) | §6.2 — v1 kök sebebi |
+| İzleme penceresinde eksik seans (açık / izleme / kapanmış <60 seans) | §6.2 |
 | `entry_close` / `exit_close` = `prices.csv` kapanışı (±%0,5) | §4 |
 | Ağırlık toplamı = 100; Δ = ağırlık − dünkü ağırlık; ağırlığı olan isim AÇIK | KURAL 9 |
-| Kapanmış isme ait `active` tetik | v1'de 20 bayat tetik |
+| Kapanmış isme ait `active` tetik | §6 adım 5 |
 | Günde en fazla 3 yeni tetik | KURAL 9(c) |
 | Metin tavanları | §6.3 |
 | `dividends.csv`: biçim, yinelenen satır, seans olmayan ex-date, kaynaksız satır, önceki kapanışın %50'sini aşan tutar (brüt ORAN % TL diye yazılmış: 100 kat hata) | §4.5 |
@@ -532,16 +508,15 @@ kesinti günlerinde de kullanılmaz.
   dünkü rapordan devralınır ve günün kanıtıyla güncellenir.
 - **Ayın ilk iş günü:** tüm `reports/` arşivi baştan okunur (derin örüntü çıkarımı,
   öğrenimlerin sıfırdan doğrulanması). Diğer günler arşiv taraması yapılmaz (maliyet O(n²) büyüyordu).
-  v1 dönemi raporları bu arşivde değildir (§8); o dönemin kanıtı ledger'dadır.
+  2026-09-21 öncesi raporlar bu arşivde değildir (§8); o dönemin kanıtı ledger'dadır.
 - Örneklem küçükken (≲30 seans) örüntüler "kanıt" değil "HİPOTEZ" olarak işaretlenir.
 
-### 7.1 SİMETRİK KANIT STANDARDI (v2 — kök sebep düzeltmesi)
+### 7.1 SİMETRİK KANIT STANDARDI
 
-v1'in n≥4 eşiği **tek yönlü** çalışıyordu: bir kuralı DOĞRULAYAN vakalar otomatik
-birikiyor (her ateşleyen tetik bir vaka), ÇÜRÜTEN vakalar ise ölçülemediği için
-n=2–3'te tavanlanıyordu. Sonuç: sistem yalnızca **stop EKLEYEN** kurallar öğrenebildi,
-stop KALDIRAN hiçbir kural öğrenemedi. 211 tetiğin 63'ü ateşledi ve 09-04'e kadar
-ateşleyen **her** ön-kayıt bir kesimdi.
+KANIT eşiği **n≥4 ve tutarlı işarettir**; altı HİPOTEZ'dir. Bu eşik simetrik uygulanmazsa
+**tek yönlü bir cırcırdır**: bir kuralı DOĞRULAYAN vakalar otomatik birikir (her ateşleyen tetik
+bir vaka), ÇÜRÜTEN vakalar ise ölçülemediği için birikemez. Sonuçta sistem yalnızca **stop
+EKLEYEN** kurallar öğrenir, stop KALDIRAN hiçbir kural öğrenemez.
 
 **Bağlayıcı kurallar:**
 1. Bir öğrenimin n'i sayılırken **ölçülemeyen vakalar da yazılır**: "n=3 ölçüldü,
@@ -560,9 +535,9 @@ ateşleyen **her** ön-kayıt bir kesimdi.
 6. Ön-kayıt ve n eşiği **alfa iddiaları** içindir. Hesap hatası düzeltmesi (ör. §4.5, §5.3 REEL
    tanımı) alfa iddiası değildir; ertelenmez, ayrı etiketlenip hemen uygulanır.
 
-### 7.2 ZAMAN UFKU İLE TETİK UFKU UYUMU (v2)
+### 7.2 ZAMAN UFKU İLE TETİK UFKU UYUMU
 
-v1'de her tezin ufku "orta (6–24 ay)" yazılırken gerçekleşen **medyan tutma süresi
+İlk üç ayda her tezin ufku "orta (6–24 ay)" yazılırken gerçekleşen **medyan tutma süresi
 20 seans**tı; tetiklerin tamamı 1–2 seanslık sinyallere (MACD işareti, RSI eşiği,
 ema20, "iki ardışık kapanış") bağlıydı. 62 rapor gününde **377 puan** ağırlık oynatıldı
 (portföyün 3,8 katı). 6–24 aylık bir tez 1–2 seanslık tetikle yönetilirse gürültüyle
@@ -577,8 +552,8 @@ gerektirir. Hard stop (sermaye koruma) bunun istisnasıdır ve yalnızca girişt
 ### 7.3 NAKİT TAVANI VE DAĞITIM MEKANİZMASI (2026-09-22)
 
 **Tetikleyen ölçüm (L208, 3/3):** ilan edilen nakit 2026-09-17 (%45), 09-21 (%42) ve 09-22
-(%42) ile **üç ardışık rapor günü** %40 tavanının üzerinde kaldı. ROOT-CAUSE §3 bu durumun
-maliyetini ölçmüştü: v1'de nakit "bir piyasa görüşü değil, iki mekanik kesimin kalıntısı"ydı
+(%42) ile **üç ardışık rapor günü** %40 tavanının üzerinde kaldı. Bu durumun maliyeti
+ilk üç ayda ölçülmüştü: nakit "bir piyasa görüşü değil, iki mekanik kesimin kalıntısı"ydı
 ve **yanlış zamanda** yüksekti (Haz–Tem %0–2 piyasa düşerken, Eylül %35–45 hasardan sonra).
 Satış kapıları koşulsuz ateşlerken alış kapılarının açılmaması, §7.1'in "tek yönlü cırcır"ıdır.
 
@@ -601,7 +576,7 @@ Satış kapıları koşulsuz ateşlerken alış kapılarının açılmaması, §
 **TEK-İSİM TAVANI (2026-11-09; L249'un ön-kaydının uygulanması).** 11-06'da Bant 2 dağıtımı üç
 ardışık kez aynı isme (TCKRC %10 → %15 → %20) gitti ve ismin riskli-varlık payı %37,4'e çıktı.
 L249 o gün, dağıtım bir kez daha aynı isme yönelirse tavanın ÖNCE buraya yazılacağını ön-kayıt
-etti; 11-09'da yöneldi. Seviye ROOT-CAUSE §6'dan gelir: v1'de GARAN'ın %22–25'lik sürekli
+etti; 11-09'da yöneldi. Seviye ilk üç ayın ölçümünden gelir: GARAN'ın %22–25'lik sürekli
 ağırlığı "yoğunlaşma sorgulanmadı" diye kayda geçmişti — yani program o bandı zaten
 sorgulanmamış yoğunlaşma olarak ölçmüştü.
 
@@ -624,7 +599,7 @@ kalırsa, fiyat-eşikli kesim kuralı METHODOLOGY'de yeniden yazılacaktır."* S
 değil **ölçülen seansla** ilerletildi (kesinti günleri sayılmadı). 2026-10-06 kesinleşmiş
 kapanışıyla **10/10 ölçülen seans** doldu: doğru kesim **0/10**, net **−126,21pp**
 (09-22: −91,61pp). 10 kesimin 10'u fiyat eşiğiyle ateşlendi, hiçbiri tez bacağının taze veriyle
-çökmesiyle ateşlenmedi. Sınır, v1'in "n=3 → rafa kaldır" hatası tekrarlanmasın diye ön-kayıtlıydı;
+çökmesiyle ateşlenmedi. Sınır, kanıt "n küçük" diye rafa kaldırılmasın diye ön-kayıtlıydı;
 bu bölüm onu uygular.
 
 **Kural (2026-10-07'den itibaren bağlayıcı).** Açık bir pozisyonda **TAM KESİM** yalnızca şu
@@ -679,9 +654,9 @@ alma eşiğiyle aynıdır (md.3).
 
 ## 8. Tarihçe notları
 
-- v1 dönemi raporları (2026-06-16 → 09-17, 66 adet) bu repoda tutulmaz ve yayında değildir. O
-  dönemin ölçülebilir kaydı bu ledger'dadır (`data/*.csv`, 2026-06-16'dan itibaren). Aşağıdaki iki
-  not o raporlara aittir.
+- 2026-06-16 → 09-17 raporları (66 adet) yayında değildir; o dönemin ölçülebilir kaydı bu
+  ledger'dadır (`data/*.csv`, 2026-06-16'dan itibaren). Eski raporlarda ve defter notlarında geçen
+  "v1" bu dönemi, "v2" sonrasını anlatır. Aşağıdaki iki not o döneme aittir.
 - 2026-06-20 ve 2026-06-21 raporları eski günlük-cron döneminden kalmadır (Cmt/Paz, seans yok);
   `prices.csv`'de bu tarihler yoktur. 25 Haz'dan beri cron yalnızca hafta içi çalışır.
 - 2026-06-16 → 07-01 raporlarındaki performans tabloları intraday çapalıydı; 2026-07-02

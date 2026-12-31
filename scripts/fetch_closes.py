@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — kesinleşmiş kapanışlar için İKİNCİ KANAL (METHODOLOGY §6.1).
+finance-agent — kesinleşmiş kapanışlar için İKİNCİ KANAL (METHODOLOGY §6.1).
 
 Neden var: 08-21, 08-26, 08-28, 09-16 ve 09-21'de borsa-mcp oturuma araç kaydetmedi ve
 defter dondu (67 seansın 5'i). Kesinti günlerinde rutin "doğrudan HTTP yedeği"ni her
@@ -50,7 +50,7 @@ except Exception:
     pass
 
 HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
-UA = "Mozilla/5.0 (finance-agent-v2 ledger backfill)"
+UA = "Mozilla/5.0 (finance-agent ledger backfill)"
 TOLERANCE = 0.005  # %0,5 — entry_close/exit_close denetimiyle aynı eşik
 
 

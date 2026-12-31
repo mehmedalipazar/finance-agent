@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-finance-agent v2 — §5.3 büyüme bacağı kararı (METHODOLOGY §5.3).
+finance-agent — §5.3 büyüme bacağı kararı (METHODOLOGY §5.3).
 
 Neden var: TMS 29 uygulayan şirketlerde bir raporun karşılaştırma sütunu zaten raporlama
 dönemi parasına taşınır, yani aynı raporun iki sütunu arasındaki YoY REELDİR. Eski kural bu
