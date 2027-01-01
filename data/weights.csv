@@ -752,3 +752,8 @@ date,ticker,weight_pct,delta_pp,trigger
 2026-12-31,TCKRC,20,0,"Tetik yok -> sabit. 12-30 settled 114,50: hard 89,67 atesLEMEDI (tampon %27,7), L244 3x<100 0/3. §7.3 %20 tavaninda. bkz. rapor 2026-12-31 S2"
 2026-12-31,TOASO,11.5,0,"Tetik yok -> sabit. 12-30 settled 302,50: hard 216,96 atesLEMEDI (tampon %39,4), L255 3x<220 0/3. bkz. rapor 2026-12-31 S2"
 2026-12-31,CASH,40,0,"Tetik yok -> sabit. Nakit %40 = tavan (asmiyor). Yeni uc aday icin giris ON-KAYDI acildi (L261), infaz en erken 2027-01-04. bkz. rapor 2026-12-31 S3-S4"
+2027-01-01,GARAN,22,0,"Tetik yok -> sabit (KURAL 9). 12-31 settled 142,00: hard 118 atesLEMEDI (tampon %20,3), L27 3x<120 0/3, settled RSI 54,9 (>38). Tatil: seans yok. bkz. rapor 2027-01-01 S2"
+2027-01-01,BIMAS,6.5,0,"Tetik yok -> sabit. 12-31 settled 417,00: hard 325,50 atesLEMEDI (tampon %28,1). Yol 2 KAP 2027-03-12. bkz. rapor 2027-01-01 S2"
+2027-01-01,TCKRC,20,0,"Tetik yok -> sabit. 12-31 settled 115,30: hard 89,67 atesLEMEDI (tampon %28,6), L244 3x<100 0/3. §7.3 %20 tavaninda. bkz. rapor 2027-01-01 S2"
+2027-01-01,TOASO,11.5,0,"Tetik yok -> sabit. 12-31 settled 306,75: hard 216,96 atesLEMEDI (tampon %41,4), L255 3x<220 0/3. bkz. rapor 2027-01-01 S2"
+2027-01-01,CASH,40,0,"Tetik yok -> sabit. Nakit %40 = tavan (asmiyor). L261 girisleri en erken 2027-01-04; bugun tatil, infaz edilecek seans yok. bkz. rapor 2027-01-01 S3"
